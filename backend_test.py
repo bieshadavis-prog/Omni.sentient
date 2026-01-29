@@ -128,7 +128,7 @@ class OMNIAPITester:
         """Test updating user settings"""
         return self.run_test(
             "Update Settings",
-            "POST",
+            "PUT",
             "settings",
             200,
             data={
