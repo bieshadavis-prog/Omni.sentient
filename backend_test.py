@@ -1,0 +1,180 @@
+import requests
+import sys
+import json
+from datetime import datetime
+
+class OMNIAPITester:
+    def __init__(self, base_url="https://omnilisten-1.preview.emergentagent.com/api"):
+        self.base_url = base_url
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.session_id = f"test_session_{datetime.now().strftime('%H%M%S')}"
+
+    def run_test(self, name, method, endpoint, expected_status, data=None, timeout=30):
+        """Run a single API test"""
+        url = f"{self.base_url}/{endpoint}" if endpoint else self.base_url
+        headers = {'Content-Type': 'application/json'}
+
+        self.tests_run += 1
+        print(f"\n🔍 Testing {name}...")
+        print(f"   URL: {url}")
+        
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=timeout)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=timeout)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=timeout)
+
+            success = response.status_code == expected_status
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                try:
+                    response_data = response.json()
+                    print(f"   Response: {json.dumps(response_data, indent=2)[:200]}...")
+                except:
+                    print(f"   Response: {response.text[:200]}...")
+            else:
+                print(f"❌ Failed - Expected {expected_status}, got {response.status_code}")
+                print(f"   Response: {response.text[:200]}...")
+
+            return success, response.json() if response.text and response.status_code < 500 else {}
+
+        except requests.exceptions.Timeout:
+            print(f"❌ Failed - Request timed out after {timeout} seconds")
+            return False, {}
+        except Exception as e:
+            print(f"❌ Failed - Error: {str(e)}")
+            return False, {}
+
+    def test_health_check(self):
+        """Test API health check"""
+        return self.run_test("API Health Check", "GET", "", 200)
+
+    def test_chat(self):
+        """Test chat endpoint with AI"""
+        success, response = self.run_test(
+            "Chat with AI",
+            "POST",
+            "chat",
+            200,
+            data={
+                "session_id": self.session_id,
+                "message": "Hello, what is 2+2?"
+            },
+            timeout=60  # AI responses can take longer
+        )
+        return success, response
+
+    def test_system_stats(self):
+        """Test system stats endpoint"""
+        return self.run_test("System Stats", "GET", "system-stats", 200)
+
+    def test_web_search(self):
+        """Test web search endpoint"""
+        return self.run_test(
+            "Web Search",
+            "POST",
+            "search",
+            200,
+            data={
+                "query": "Python programming",
+                "max_results": 3
+            }
+        )
+
+    def test_code_execution(self):
+        """Test code execution endpoint"""
+        return self.run_test(
+            "Code Execution",
+            "POST",
+            "execute",
+            200,
+            data={
+                "code": "print('Hello from OMNI!')\nresult = 5 * 5\nprint(f'5 * 5 = {result}')",
+                "timeout": 5
+            }
+        )
+
+    def test_sessions_list(self):
+        """Test sessions listing"""
+        return self.run_test("List Sessions", "GET", "sessions", 200)
+
+    def test_session_messages(self):
+        """Test getting session messages"""
+        return self.run_test(
+            "Get Session Messages",
+            "GET",
+            f"sessions/{self.session_id}/messages",
+            200
+        )
+
+    def test_delete_session(self):
+        """Test session deletion"""
+        return self.run_test(
+            "Delete Session",
+            "DELETE",
+            f"sessions/{self.session_id}",
+            200
+        )
+
+def main():
+    print("🚀 Starting OMNI AI Backend API Tests")
+    print("=" * 50)
+    
+    tester = OMNIAPITester()
+    
+    # Test basic functionality first
+    print("\n📋 BASIC API TESTS")
+    print("-" * 30)
+    
+    # 1. Health check
+    health_success, _ = tester.test_health_check()
+    if not health_success:
+        print("❌ API health check failed - stopping tests")
+        return 1
+
+    # 2. System stats
+    tester.test_system_stats()
+
+    # 3. Sessions list (should work even if empty)
+    tester.test_sessions_list()
+
+    print("\n🤖 AI & TOOL TESTS")
+    print("-" * 30)
+
+    # 4. Chat with AI (this will create a session)
+    chat_success, chat_response = tester.test_chat()
+    if chat_success:
+        print(f"   AI Response: {chat_response.get('content', 'No content')[:100]}...")
+
+    # 5. Web search
+    tester.test_web_search()
+
+    # 6. Code execution
+    tester.test_code_execution()
+
+    print("\n📝 SESSION MANAGEMENT TESTS")
+    print("-" * 30)
+
+    # 7. Get session messages (after chat)
+    tester.test_session_messages()
+
+    # 8. Delete session
+    tester.test_delete_session()
+
+    # Print final results
+    print("\n" + "=" * 50)
+    print(f"📊 FINAL RESULTS: {tester.tests_passed}/{tester.tests_run} tests passed")
+    
+    if tester.tests_passed == tester.tests_run:
+        print("🎉 All tests passed!")
+        return 0
+    else:
+        print(f"⚠️  {tester.tests_run - tester.tests_passed} tests failed")
+        return 1
+
+if __name__ == "__main__":
+    sys.exit(main())
