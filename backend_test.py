@@ -218,19 +218,40 @@ def main():
     if chat_success:
         print(f"   AI Response: {chat_response.get('content', 'No content')[:100]}...")
 
-    # 5. Web search
+    # 5. Chat with parameters
+    tester.test_chat_with_params()
+
+    # 6. Web search
     tester.test_web_search()
 
-    # 6. Code execution
+    # 7. Code execution
     tester.test_code_execution()
+
+    print("\n⚙️ SETTINGS & CONFIGURATION TESTS")
+    print("-" * 30)
+
+    # 8. Get settings
+    tester.test_settings_get()
+
+    # 9. Update settings
+    tester.test_settings_put()
+
+    # 10. Quick actions
+    tester.test_quick_actions()
+
+    # 11. Available models
+    tester.test_models()
 
     print("\n📝 SESSION MANAGEMENT TESTS")
     print("-" * 30)
 
-    # 7. Get session messages (after chat)
+    # 12. Get session messages (after chat)
     tester.test_session_messages()
 
-    # 8. Delete session
+    # 13. Export session
+    tester.test_export_session()
+
+    # 14. Delete session
     tester.test_delete_session()
 
     # Print final results
