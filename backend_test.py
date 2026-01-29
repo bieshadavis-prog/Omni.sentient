@@ -120,6 +120,74 @@ class OMNIAPITester:
             200
         )
 
+    def test_settings_get(self):
+        """Test getting user settings"""
+        return self.run_test("Get Settings", "GET", "settings", 200)
+
+    def test_settings_put(self):
+        """Test updating user settings"""
+        return self.run_test(
+            "Update Settings",
+            "POST",
+            "settings",
+            200,
+            data={
+                "id": "default",
+                "temperature": 0.8,
+                "max_tokens": 2048,
+                "model": "gemini-3-flash-preview",
+                "provider": "gemini",
+                "voice_enabled": True,
+                "voice_speed": 1.0,
+                "voice_pitch": 1.0,
+                "voice_language": "en-US",
+                "theme": "dark",
+                "auto_save": True,
+                "show_timestamps": True,
+                "show_tokens": False,
+                "compact_mode": False,
+                "keyboard_shortcuts": True,
+                "notification_sound": True,
+                "system_prompt": "You are OMNI, the most powerful AI assistant."
+            }
+        )
+
+    def test_quick_actions(self):
+        """Test quick actions endpoint"""
+        return self.run_test("Quick Actions", "GET", "quick-actions", 200)
+
+    def test_models(self):
+        """Test available models endpoint"""
+        return self.run_test("Available Models", "GET", "models", 200)
+
+    def test_export_session(self):
+        """Test session export"""
+        return self.run_test(
+            "Export Session",
+            "GET",
+            f"sessions/{self.session_id}/export",
+            200
+        )
+
+    def test_chat_with_params(self):
+        """Test chat endpoint with temperature and model parameters"""
+        return self.run_test(
+            "Chat with Parameters",
+            "POST",
+            "chat",
+            200,
+            data={
+                "session_id": self.session_id + "_params",
+                "message": "What is the capital of France?",
+                "temperature": 0.5,
+                "max_tokens": 1024,
+                "model": "gemini-3-flash-preview",
+                "provider": "gemini",
+                "system_prompt": "You are a helpful geography assistant."
+            },
+            timeout=60
+        )
+
 def main():
     print("🚀 Starting OMNI AI Backend API Tests")
     print("=" * 50)
