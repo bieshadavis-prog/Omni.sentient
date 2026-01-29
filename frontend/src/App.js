@@ -3,16 +3,34 @@ import "@/App.css";
 import axios from "axios";
 import { Toaster, toast } from "sonner";
 import { 
-  Send, Mic, MicOff, Search, Code, Settings, 
+  Send, Mic, MicOff, Search, Code, Settings, X,
   MessageSquare, Trash2, Plus, Volume2, VolumeX,
-  Cpu, MemoryStick, Zap
+  Cpu, MemoryStick, Zap, HardDrive, Wifi, Clock,
+  Thermometer, Download, Upload, ChevronDown, Check,
+  Keyboard, Bell, Sun, Moon, Minimize2, Maximize2,
+  Globe, Calculator, BookOpen, FileText, Bug, Lightbulb,
+  GitCompare, ListOrdered, Sliders, RefreshCw, Copy,
+  Share2, Smartphone
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Generate unique session ID
 const generateSessionId = () => `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+// Icon mapping for quick actions
+const iconMap = {
+  'search': Search,
+  'calculator': Calculator,
+  'code': Code,
+  'book-open': BookOpen,
+  'file-text': FileText,
+  'globe': Globe,
+  'bug': Bug,
+  'lightbulb': Lightbulb,
+  'git-compare': GitCompare,
+  'list-ordered': ListOrdered,
+};
 
 function App() {
   const [messages, setMessages] = useState([]);
@@ -21,11 +39,37 @@ function App() {
   const [sessions, setSessions] = useState([]);
   const [currentSession, setCurrentSession] = useState(generateSessionId());
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [systemStats, setSystemStats] = useState({ cpu_percent: 0, memory_percent: 0 });
+  const [systemStats, setSystemStats] = useState({});
   const [isListening, setIsListening] = useState(false);
-  const [speechEnabled, setSpeechEnabled] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [modelSelectorOpen, setModelSelectorOpen] = useState(false);
+  const [quickActions, setQuickActions] = useState([]);
+  const [availableModels, setAvailableModels] = useState([]);
+  
+  // Settings state
+  const [settings, setSettings] = useState({
+    temperature: 0.7,
+    max_tokens: 2048,
+    model: "gemini-3-flash-preview",
+    provider: "gemini",
+    voice_enabled: true,
+    voice_speed: 1.0,
+    voice_pitch: 1.0,
+    voice_language: "en-US",
+    theme: "dark",
+    auto_save: true,
+    show_timestamps: true,
+    show_tokens: false,
+    compact_mode: false,
+    keyboard_shortcuts: true,
+    notification_sound: true,
+    system_prompt: "You are OMNI, the most powerful AI assistant. You are direct, intelligent, and helpful."
+  });
+  
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
+  const inputRef = useRef(null);
 
   // Initialize speech recognition
   useEffect(() => {
@@ -34,7 +78,7 @@ function App() {
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
-      recognitionRef.current.lang = 'en-US';
+      recognitionRef.current.lang = settings.voice_language;
 
       recognitionRef.current.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
@@ -47,21 +91,50 @@ function App() {
         toast.error("Speech recognition failed");
       };
 
-      recognitionRef.current.onend = () => {
-        setIsListening(false);
-      };
+      recognitionRef.current.onend = () => setIsListening(false);
     }
-  }, []);
+  }, [settings.voice_language]);
 
-  // Fetch sessions and system stats
+  // Keyboard shortcuts
+  useEffect(() => {
+    if (!settings.keyboard_shortcuts) return;
+    
+    const handleKeyDown = (e) => {
+      if (e.key === '/' && !e.target.closest('input, textarea')) {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+      if (e.key === 'Escape') {
+        setSettingsOpen(false);
+        setQuickActionsOpen(false);
+        setModelSelectorOpen(false);
+      }
+      if (e.ctrlKey && e.key === 'n') {
+        e.preventDefault();
+        startNewSession();
+      }
+      if (e.ctrlKey && e.key === 'k') {
+        e.preventDefault();
+        setQuickActionsOpen(true);
+      }
+    };
+    
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [settings.keyboard_shortcuts]);
+
+  // Fetch initial data
   useEffect(() => {
     fetchSessions();
     fetchSystemStats();
+    fetchSettings();
+    fetchQuickActions();
+    fetchModels();
     const interval = setInterval(fetchSystemStats, 5000);
     return () => clearInterval(interval);
   }, []);
 
-  // Auto-scroll to bottom
+  // Auto-scroll
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
@@ -84,6 +157,43 @@ function App() {
     }
   };
 
+  const fetchSettings = async () => {
+    try {
+      const res = await axios.get(`${API}/settings`);
+      setSettings(prev => ({ ...prev, ...res.data }));
+    } catch (e) {
+      console.error("Failed to fetch settings:", e);
+    }
+  };
+
+  const fetchQuickActions = async () => {
+    try {
+      const res = await axios.get(`${API}/quick-actions`);
+      setQuickActions(res.data);
+    } catch (e) {
+      console.error("Failed to fetch quick actions:", e);
+    }
+  };
+
+  const fetchModels = async () => {
+    try {
+      const res = await axios.get(`${API}/models`);
+      setAvailableModels(res.data.models);
+    } catch (e) {
+      console.error("Failed to fetch models:", e);
+    }
+  };
+
+  const saveSettings = async (newSettings) => {
+    try {
+      setSettings(newSettings);
+      await axios.put(`${API}/settings`, newSettings);
+      toast.success("Settings saved");
+    } catch (e) {
+      toast.error("Failed to save settings");
+    }
+  };
+
   const loadSession = async (sessionId) => {
     try {
       setCurrentSession(sessionId);
@@ -99,12 +209,25 @@ function App() {
     try {
       await axios.delete(`${API}/sessions/${sessionId}`);
       setSessions(sessions.filter(s => s.id !== sessionId));
-      if (currentSession === sessionId) {
-        startNewSession();
-      }
+      if (currentSession === sessionId) startNewSession();
       toast.success("Session deleted");
     } catch (e) {
       toast.error("Failed to delete session");
+    }
+  };
+
+  const exportSession = async () => {
+    try {
+      const res = await axios.get(`${API}/sessions/${currentSession}/export`);
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `omni_session_${currentSession.slice(0, 8)}.json`;
+      a.click();
+      toast.success("Session exported");
+    } catch (e) {
+      toast.error("Export failed");
     }
   };
 
@@ -114,33 +237,43 @@ function App() {
   };
 
   const speak = useCallback((text) => {
-    if (!speechEnabled || !('speechSynthesis' in window)) return;
+    if (!settings.voice_enabled || !('speechSynthesis' in window)) return;
     
-    // Clean up the text
+    window.speechSynthesis.cancel();
     const cleanText = text.replace(/```[\s\S]*?```/g, '').replace(/\*\*/g, '').substring(0, 500);
     
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = 1;
-    utterance.pitch = 1;
+    utterance.rate = settings.voice_speed;
+    utterance.pitch = settings.voice_pitch;
+    utterance.lang = settings.voice_language;
     window.speechSynthesis.speak(utterance);
-  }, [speechEnabled]);
+  }, [settings.voice_enabled, settings.voice_speed, settings.voice_pitch, settings.voice_language]);
 
   const handleSend = async () => {
     if (!input.trim() || loading) return;
 
     const userMessage = { role: "user", content: input, id: Date.now().toString() };
     setMessages(prev => [...prev, userMessage]);
+    const currentInput = input;
     setInput("");
     setLoading(true);
 
     try {
       const res = await axios.post(`${API}/chat`, {
         session_id: currentSession,
-        message: input
+        message: currentInput,
+        temperature: settings.temperature,
+        max_tokens: settings.max_tokens,
+        model: settings.model,
+        provider: settings.provider,
+        system_prompt: settings.system_prompt
       });
 
       setMessages(prev => [...prev, res.data]);
       speak(res.data.content);
+      if (settings.notification_sound) {
+        // Play notification sound
+      }
       fetchSessions();
     } catch (e) {
       toast.error("Failed to get response");
@@ -172,8 +305,28 @@ function App() {
     }
   };
 
+  const handleQuickAction = (action) => {
+    setInput(action.prompt);
+    setQuickActionsOpen(false);
+    inputRef.current?.focus();
+  };
+
+  const selectModel = (model) => {
+    const newSettings = { ...settings, model: model.model, provider: model.provider };
+    saveSettings(newSettings);
+    setModelSelectorOpen(false);
+    toast.success(`Switched to ${model.name}`);
+  };
+
+  const copyMessage = (content) => {
+    navigator.clipboard.writeText(content);
+    toast.success("Copied to clipboard");
+  };
+
+  const currentModel = availableModels.find(m => m.model === settings.model) || { name: "Gemini 3 Flash" };
+
   return (
-    <div className="app-container" data-testid="app-container">
+    <div className={`app-container ${settings.compact_mode ? 'compact' : ''}`} data-testid="app-container">
       <Toaster position="top-right" theme="dark" />
       
       {/* Sidebar */}
@@ -183,28 +336,53 @@ function App() {
             <Zap className="logo-icon" />
             <span className="logo-text">OMNI</span>
           </div>
-          <button 
-            className="new-chat-btn" 
-            onClick={startNewSession}
-            data-testid="new-chat-btn"
-          >
-            <Plus size={18} />
+          <button className="new-chat-btn" onClick={startNewSession} data-testid="new-chat-btn">
+            <Plus size={16} />
             New
           </button>
         </div>
 
-        {/* System Stats */}
-        <div className="system-stats" data-testid="system-stats">
-          <div className="stat-item">
+        {/* System Stats Grid */}
+        <div className="system-stats-grid" data-testid="system-stats">
+          <div className="stat-card">
             <Cpu size={14} />
-            <span className="stat-label">CPU</span>
             <span className="stat-value">{systemStats.cpu_percent?.toFixed(0)}%</span>
+            <span className="stat-label">CPU</span>
           </div>
-          <div className="stat-item">
+          <div className="stat-card">
             <MemoryStick size={14} />
-            <span className="stat-label">MEM</span>
             <span className="stat-value">{systemStats.memory_percent?.toFixed(0)}%</span>
+            <span className="stat-label">RAM</span>
           </div>
+          <div className="stat-card">
+            <HardDrive size={14} />
+            <span className="stat-value">{systemStats.disk_percent?.toFixed(0)}%</span>
+            <span className="stat-label">Disk</span>
+          </div>
+          <div className="stat-card">
+            <Clock size={14} />
+            <span className="stat-value">{systemStats.uptime_hours?.toFixed(0)}h</span>
+            <span className="stat-label">Up</span>
+          </div>
+          {systemStats.temperature && (
+            <div className="stat-card temp">
+              <Thermometer size={14} />
+              <span className="stat-value">{systemStats.temperature?.toFixed(0)}°</span>
+              <span className="stat-label">Temp</span>
+            </div>
+          )}
+          <div className="stat-card">
+            <Wifi size={14} />
+            <span className="stat-value">{systemStats.network_sent_mb?.toFixed(0)}MB</span>
+            <span className="stat-label">Net</span>
+          </div>
+        </div>
+
+        {/* Model Selector */}
+        <div className="model-selector" onClick={() => setModelSelectorOpen(true)} data-testid="model-selector">
+          <Zap size={14} className="model-icon" />
+          <span className="model-name">{currentModel.name}</span>
+          <ChevronDown size={14} />
         </div>
 
         {/* Sessions List */}
@@ -218,40 +396,45 @@ function App() {
               data-testid={`session-${session.id}`}
             >
               <MessageSquare size={14} />
-              <span className="session-name">{session.name}</span>
+              <div className="session-info">
+                <span className="session-name">{session.name}</span>
+                {session.last_message && (
+                  <span className="session-preview">{session.last_message}</span>
+                )}
+              </div>
               <span className="session-count">{session.message_count}</span>
-              <button 
-                className="delete-btn" 
-                onClick={(e) => deleteSession(session.id, e)}
-                data-testid={`delete-session-${session.id}`}
-              >
+              <button className="delete-btn" onClick={(e) => deleteSession(session.id, e)} data-testid={`delete-session-${session.id}`}>
                 <Trash2 size={12} />
               </button>
             </div>
           ))}
         </div>
 
-        {/* Settings */}
+        {/* Sidebar Footer */}
         <div className="sidebar-footer">
+          <button className="footer-btn" onClick={exportSession} data-testid="export-btn">
+            <Download size={16} />
+          </button>
           <button 
-            className={`settings-btn ${speechEnabled ? 'active' : ''}`}
-            onClick={() => setSpeechEnabled(!speechEnabled)}
+            className={`footer-btn ${settings.voice_enabled ? 'active' : ''}`}
+            onClick={() => saveSettings({ ...settings, voice_enabled: !settings.voice_enabled })}
             data-testid="toggle-speech-btn"
           >
-            {speechEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            <span>Voice {speechEnabled ? 'On' : 'Off'}</span>
+            {settings.voice_enabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+          <button 
+            className="footer-btn"
+            onClick={() => setSettingsOpen(true)}
+            data-testid="settings-btn"
+          >
+            <Settings size={16} />
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="main-content" data-testid="main-content">
-        {/* Toggle Sidebar */}
-        <button 
-          className="toggle-sidebar-btn"
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          data-testid="toggle-sidebar-btn"
-        >
+        <button className="toggle-sidebar-btn" onClick={() => setSidebarOpen(!sidebarOpen)} data-testid="toggle-sidebar-btn">
           <MessageSquare size={20} />
         </button>
 
@@ -260,42 +443,61 @@ function App() {
           {messages.length === 0 ? (
             <div className="welcome-screen">
               <div className="welcome-icon">
-                <Zap size={48} />
+                <Zap size={56} />
               </div>
               <h1 className="welcome-title">OMNI AI</h1>
-              <p className="welcome-subtitle">Your intelligent assistant with web search & code execution</p>
-              <div className="capabilities">
-                <div className="capability">
-                  <Search size={18} />
-                  <span>Web Search</span>
-                </div>
-                <div className="capability">
-                  <Code size={18} />
-                  <span>Code Execution</span>
-                </div>
-                <div className="capability">
-                  <Mic size={18} />
-                  <span>Voice Input</span>
-                </div>
+              <p className="welcome-subtitle">The most powerful AI assistant</p>
+              
+              {/* Quick Actions Grid */}
+              <div className="quick-actions-grid">
+                {quickActions.slice(0, 6).map(action => {
+                  const IconComponent = iconMap[action.icon] || Search;
+                  return (
+                    <button 
+                      key={action.id} 
+                      className="quick-action-card"
+                      onClick={() => handleQuickAction(action)}
+                      data-testid={`quick-action-${action.id}`}
+                    >
+                      <IconComponent size={20} />
+                      <span>{action.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* PWA Install hint */}
+              <div className="pwa-hint">
+                <Smartphone size={14} />
+                <span>Install on Android: Menu → Add to Home Screen</span>
               </div>
             </div>
           ) : (
             <div className="messages-container">
               {messages.map((msg, idx) => (
-                <div 
-                  key={msg.id || idx} 
-                  className={`message ${msg.role}`}
-                  data-testid={`message-${msg.role}-${idx}`}
-                >
+                <div key={msg.id || idx} className={`message ${msg.role}`} data-testid={`message-${msg.role}-${idx}`}>
                   <div className="message-content">
-                    {msg.content}
+                    <div className="message-text">{msg.content}</div>
                     {msg.tool_used && (
                       <div className="tool-badge">
                         {msg.tool_used === 'search' ? <Search size={12} /> : <Code size={12} />}
                         <span>{msg.tool_used}</span>
                       </div>
                     )}
+                    {settings.show_timestamps && msg.timestamp && (
+                      <div className="message-meta">
+                        <span className="timestamp">{new Date(msg.timestamp).toLocaleTimeString()}</span>
+                        {settings.show_tokens && msg.tokens_used && (
+                          <span className="tokens">{msg.tokens_used} tokens</span>
+                        )}
+                      </div>
+                    )}
                   </div>
+                  {msg.role === 'assistant' && (
+                    <button className="copy-btn" onClick={() => copyMessage(msg.content)}>
+                      <Copy size={14} />
+                    </button>
+                  )}
                 </div>
               ))}
               {loading && (
@@ -313,12 +515,20 @@ function App() {
         {/* Command Bar */}
         <div className="command-bar" data-testid="command-bar">
           <div className="input-wrapper">
+            <button 
+              className="quick-actions-btn"
+              onClick={() => setQuickActionsOpen(!quickActionsOpen)}
+              data-testid="quick-actions-btn"
+            >
+              <Sliders size={18} />
+            </button>
             <input
+              ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Ask OMNI anything..."
+              placeholder="Ask OMNI anything... (Press / to focus)"
               disabled={loading}
               data-testid="chat-input"
             />
@@ -341,8 +551,246 @@ function App() {
               </button>
             </div>
           </div>
+          
+          {/* Keyboard shortcuts hint */}
+          {settings.keyboard_shortcuts && (
+            <div className="shortcuts-hint">
+              <span><kbd>/</kbd> Focus</span>
+              <span><kbd>Ctrl+N</kbd> New</span>
+              <span><kbd>Ctrl+K</kbd> Actions</span>
+            </div>
+          )}
         </div>
       </main>
+
+      {/* Settings Modal */}
+      {settingsOpen && (
+        <div className="modal-overlay" onClick={() => setSettingsOpen(false)}>
+          <div className="modal settings-modal" onClick={e => e.stopPropagation()} data-testid="settings-modal">
+            <div className="modal-header">
+              <h2>Settings</h2>
+              <button className="close-btn" onClick={() => setSettingsOpen(false)}><X size={20} /></button>
+            </div>
+            <div className="modal-content">
+              {/* AI Settings */}
+              <div className="settings-section">
+                <h3>AI Configuration</h3>
+                <div className="setting-item">
+                  <label>Temperature (Creativity)</label>
+                  <div className="slider-container">
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max="1" 
+                      step="0.1"
+                      value={settings.temperature}
+                      onChange={(e) => setSettings({...settings, temperature: parseFloat(e.target.value)})}
+                      data-testid="temperature-slider"
+                    />
+                    <span className="slider-value">{settings.temperature}</span>
+                  </div>
+                  <span className="setting-hint">Lower = precise, Higher = creative</span>
+                </div>
+                <div className="setting-item">
+                  <label>Max Tokens</label>
+                  <select 
+                    value={settings.max_tokens}
+                    onChange={(e) => setSettings({...settings, max_tokens: parseInt(e.target.value)})}
+                    data-testid="max-tokens-select"
+                  >
+                    <option value={1024}>1024 (Short)</option>
+                    <option value={2048}>2048 (Medium)</option>
+                    <option value={4096}>4096 (Long)</option>
+                    <option value={8192}>8192 (Very Long)</option>
+                  </select>
+                </div>
+                <div className="setting-item">
+                  <label>System Prompt</label>
+                  <textarea 
+                    value={settings.system_prompt}
+                    onChange={(e) => setSettings({...settings, system_prompt: e.target.value})}
+                    rows={3}
+                    data-testid="system-prompt-input"
+                  />
+                </div>
+              </div>
+
+              {/* Voice Settings */}
+              <div className="settings-section">
+                <h3>Voice Settings</h3>
+                <div className="setting-item toggle">
+                  <label>Voice Output</label>
+                  <button 
+                    className={`toggle-switch ${settings.voice_enabled ? 'on' : ''}`}
+                    onClick={() => setSettings({...settings, voice_enabled: !settings.voice_enabled})}
+                    data-testid="voice-toggle"
+                  >
+                    <span className="toggle-thumb" />
+                  </button>
+                </div>
+                <div className="setting-item">
+                  <label>Speech Speed</label>
+                  <div className="slider-container">
+                    <input 
+                      type="range" 
+                      min="0.5" 
+                      max="2" 
+                      step="0.1"
+                      value={settings.voice_speed}
+                      onChange={(e) => setSettings({...settings, voice_speed: parseFloat(e.target.value)})}
+                      data-testid="voice-speed-slider"
+                    />
+                    <span className="slider-value">{settings.voice_speed}x</span>
+                  </div>
+                </div>
+                <div className="setting-item">
+                  <label>Speech Pitch</label>
+                  <div className="slider-container">
+                    <input 
+                      type="range" 
+                      min="0.5" 
+                      max="2" 
+                      step="0.1"
+                      value={settings.voice_pitch}
+                      onChange={(e) => setSettings({...settings, voice_pitch: parseFloat(e.target.value)})}
+                      data-testid="voice-pitch-slider"
+                    />
+                    <span className="slider-value">{settings.voice_pitch}</span>
+                  </div>
+                </div>
+                <div className="setting-item">
+                  <label>Voice Language</label>
+                  <select 
+                    value={settings.voice_language}
+                    onChange={(e) => setSettings({...settings, voice_language: e.target.value})}
+                    data-testid="voice-language-select"
+                  >
+                    <option value="en-US">English (US)</option>
+                    <option value="en-GB">English (UK)</option>
+                    <option value="es-ES">Spanish</option>
+                    <option value="fr-FR">French</option>
+                    <option value="de-DE">German</option>
+                    <option value="it-IT">Italian</option>
+                    <option value="pt-BR">Portuguese</option>
+                    <option value="ja-JP">Japanese</option>
+                    <option value="ko-KR">Korean</option>
+                    <option value="zh-CN">Chinese</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Display Settings */}
+              <div className="settings-section">
+                <h3>Display</h3>
+                <div className="setting-item toggle">
+                  <label>Show Timestamps</label>
+                  <button 
+                    className={`toggle-switch ${settings.show_timestamps ? 'on' : ''}`}
+                    onClick={() => setSettings({...settings, show_timestamps: !settings.show_timestamps})}
+                  >
+                    <span className="toggle-thumb" />
+                  </button>
+                </div>
+                <div className="setting-item toggle">
+                  <label>Show Token Count</label>
+                  <button 
+                    className={`toggle-switch ${settings.show_tokens ? 'on' : ''}`}
+                    onClick={() => setSettings({...settings, show_tokens: !settings.show_tokens})}
+                  >
+                    <span className="toggle-thumb" />
+                  </button>
+                </div>
+                <div className="setting-item toggle">
+                  <label>Compact Mode</label>
+                  <button 
+                    className={`toggle-switch ${settings.compact_mode ? 'on' : ''}`}
+                    onClick={() => setSettings({...settings, compact_mode: !settings.compact_mode})}
+                  >
+                    <span className="toggle-thumb" />
+                  </button>
+                </div>
+                <div className="setting-item toggle">
+                  <label>Keyboard Shortcuts</label>
+                  <button 
+                    className={`toggle-switch ${settings.keyboard_shortcuts ? 'on' : ''}`}
+                    onClick={() => setSettings({...settings, keyboard_shortcuts: !settings.keyboard_shortcuts})}
+                  >
+                    <span className="toggle-thumb" />
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="save-btn" onClick={() => { saveSettings(settings); setSettingsOpen(false); }} data-testid="save-settings-btn">
+                <Check size={16} /> Save Settings
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Actions Modal */}
+      {quickActionsOpen && (
+        <div className="modal-overlay" onClick={() => setQuickActionsOpen(false)}>
+          <div className="modal quick-actions-modal" onClick={e => e.stopPropagation()} data-testid="quick-actions-modal">
+            <div className="modal-header">
+              <h2>Quick Actions</h2>
+              <button className="close-btn" onClick={() => setQuickActionsOpen(false)}><X size={20} /></button>
+            </div>
+            <div className="quick-actions-list">
+              {quickActions.map(action => {
+                const IconComponent = iconMap[action.icon] || Search;
+                return (
+                  <button 
+                    key={action.id} 
+                    className="quick-action-item"
+                    onClick={() => handleQuickAction(action)}
+                  >
+                    <IconComponent size={18} />
+                    <div className="action-info">
+                      <span className="action-name">{action.name}</span>
+                      <span className="action-prompt">{action.prompt}</span>
+                    </div>
+                    <span className="action-category">{action.category}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Model Selector Modal */}
+      {modelSelectorOpen && (
+        <div className="modal-overlay" onClick={() => setModelSelectorOpen(false)}>
+          <div className="modal model-selector-modal" onClick={e => e.stopPropagation()} data-testid="model-selector-modal">
+            <div className="modal-header">
+              <h2>Select AI Model</h2>
+              <button className="close-btn" onClick={() => setModelSelectorOpen(false)}><X size={20} /></button>
+            </div>
+            <div className="models-list">
+              {availableModels.map(model => (
+                <button 
+                  key={model.model} 
+                  className={`model-item ${settings.model === model.model ? 'active' : ''}`}
+                  onClick={() => selectModel(model)}
+                  data-testid={`model-${model.model}`}
+                >
+                  <div className="model-info">
+                    <span className="model-name">{model.name}</span>
+                    <span className="model-provider">{model.provider}</span>
+                  </div>
+                  <div className="model-badges">
+                    <span className={`badge speed-${model.speed}`}>{model.speed}</span>
+                    <span className={`badge quality-${model.quality}`}>{model.quality}</span>
+                  </div>
+                  {settings.model === model.model && <Check size={18} className="check-icon" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
