@@ -1,0 +1,123 @@
+{
+  "brand_identity": {
+    "name": "OMNI AI",
+    "persona": "The Architect's Terminal",
+    "emotional_tone": "Precise, Latency-Free, Omniscient",
+    "design_archetype": "Retro-Futurism meets Swiss Utility",
+    "key_attributes": ["High Density", "Keyboard First", "Data Clarity"]
+  },
+  "typography": {
+    "primary_font": "Manrope",
+    "secondary_font": "JetBrains Mono",
+    "usage": {
+      "headings": "Manrope, font-bold, tracking-tight",
+      "body": "Manrope, font-medium, tracking-normal",
+      "code_data": "JetBrains Mono, font-normal, tracking-wide",
+      "ui_labels": "JetBrains Mono, uppercase, text-xs, tracking-widest"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-bold",
+      "h2": "text-2xl md:text-3xl font-semibold",
+      "h3": "text-xl font-medium",
+      "body": "text-sm md:text-base",
+      "caption": "text-xs text-muted-foreground"
+    }
+  },
+  "colors": {
+    "theme": "dark",
+    "palette": {
+      "background": "#050505",
+      "surface": "#0A0A0A",
+      "surface_highlight": "#171717",
+      "border": "#262626",
+      "primary": "#FFFFFF",
+      "secondary": "#A1A1AA",
+      "accent": "#3B82F6",
+      "accent_glow": "rgba(59, 130, 246, 0.5)",
+      "success": "#10B981",
+      "error": "#EF4444",
+      "warning": "#F59E0B"
+    },
+    "gradients": {
+      "subtle_glow": "radial-gradient(circle at center, var(--accent-glow) 0%, transparent 70%)",
+      "surface_shine": "linear-gradient(145deg, rgba(255,255,255,0.05) 0%, transparent 100%)"
+    }
+  },
+  "layout_system": {
+    "grid_strategy": "Bento Grid (CSS Grid)",
+    "spacing": {
+      "container_padding": "p-6 md:p-8",
+      "gap": "gap-4 md:gap-6",
+      "section_spacing": "py-12"
+    },
+    "structure": {
+      "sidebar": "w-64 border-r border-border bg-surface/50 backdrop-blur-xl hidden md:flex flex-col",
+      "main_content": "flex-1 flex flex-col relative overflow-hidden",
+      "command_bar": "fixed bottom-8 left-1/2 -translate-x-1/2 w-full max-w-2xl z-50"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-background hover:bg-primary/90 h-10 px-4 rounded-md font-medium transition-all active:scale-95",
+      "secondary": "bg-surface border border-border hover:bg-surface_highlight text-primary h-10 px-4 rounded-md transition-all",
+      "ghost": "hover:bg-surface_highlight text-secondary hover:text-primary h-10 px-4 rounded-md transition-all"
+    },
+    "cards": {
+      "base": "bg-surface/40 border border-border/50 backdrop-blur-md rounded-lg p-6 hover:border-border transition-colors",
+      "interactive": "cursor-pointer hover:bg-surface_highlight/50 group"
+    },
+    "inputs": {
+      "search": "bg-surface/80 border border-border focus:border-accent focus:ring-1 focus:ring-accent rounded-md px-4 py-2 text-primary placeholder:text-muted-foreground outline-none transition-all"
+    },
+    "chat_bubbles": {
+      "user": "bg-surface_highlight border border-border text-primary rounded-2xl rounded-tr-sm px-5 py-3 max-w-[80%]",
+      "ai": "bg-transparent text-secondary px-5 py-3 max-w-[80%] font-mono"
+    }
+  },
+  "visual_enhancers": {
+    "borders": "1px solid var(--border)",
+    "shadows": {
+      "glow": "0 0 20px -5px var(--accent-glow)",
+      "card": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)"
+    },
+    "textures": "Use a subtle noise texture overlay at 2% opacity on the background to reduce banding and add tactility."
+  },
+  "assets": {
+    "icons": "Lucide React (Stroke width: 1.5px)",
+    "images": {
+      "logo_concept": "https://images.unsplash.com/photo-1711831521065-e546a5aca68e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHwyfHxtaW5pbWFsaXN0JTIwYXJ0aWZpY2lhbCUyMGludGVsbGlnZW5jZSUyMGxvZ28lMjB3aGl0ZXxlbnwwfHx8fDE3Njk3MjkzMjJ8MA&ixlib=rb-4.1.0&q=85",
+      "background_texture": "https://images.unsplash.com/photo-1765046255517-412341954c4c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXN0JTIwYXJ0aWZpY2lhbCUyMGludGVsbGlnZW5jZSUyMGxvZ28lMjB3aGl0ZXxlbnwwfHx8fDE3Njk3MjkzMjJ8MA&ixlib=rb-4.1.0&q=85"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Implement a 'Command Center' layout where the chat input is the primary focus, floating at the bottom.",
+    "Use the 'Manrope' font for all UI text and 'JetBrains Mono' for any code snippets, system logs, or data values.",
+    "Ensure the sidebar is collapsible to maximize the workspace.",
+    "Use the provided image URLs for the logo and a subtle background effect (low opacity).",
+    "The 'System Status' should be a small, dense grid of metrics (CPU, Memory, Network) using the 'Bento' grid style.",
+    "Voice input should be visualized with a waveform or audio visualizer when active.",
+    "Do not use gradients for backgrounds, only for subtle glows or accents.",
+    "Keep animations fast (150ms-200ms) and linear or ease-out.",
+    "Use 'sonner' for all notifications."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur)",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN",
+    "Prioritize using pre-existing components from src/components/ui when applicable",
+    "Create new components that match the style and conventions of existing components when needed",
+    "Examine existing components to understand the project's component patterns before creating new ones",
+    "Components MUST use named exports (export const ComponentName = ...)",
+    "Pages MUST use default exports (export default function PageName() {...})",
+    "Use sonner for toasts. Sonner component are located in /app/src/components/ui/sonner.tsx"
+  ]
+}
