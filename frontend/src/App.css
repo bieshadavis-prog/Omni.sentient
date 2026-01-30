@@ -1060,6 +1060,353 @@ body {
   background: var(--secondary);
 }
 
+/* User Card */
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin: 8px 12px;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.user-card:hover {
+  border-color: var(--accent);
+}
+
+.user-card svg {
+  color: var(--accent);
+}
+
+.user-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.message-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--secondary);
+}
+
+/* Selector Row */
+.selector-row {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+
+.model-selector,
+.persona-selector {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+  min-width: 0;
+}
+
+.model-selector:hover,
+.persona-selector:hover {
+  border-color: var(--accent);
+}
+
+.selector-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.selector-name {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Features Row */
+.features-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.feature-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.feature-tag:hover {
+  border-color: var(--accent);
+  color: var(--primary);
+}
+
+/* Image Preview Bar */
+.image-preview-bar {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  z-index: 49;
+  font-size: 13px;
+}
+
+.preview-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.clear-image-btn {
+  background: var(--surface-highlight);
+  border: none;
+  color: var(--secondary);
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.clear-image-btn:hover {
+  color: var(--error);
+}
+
+/* Image Upload Button */
+.image-upload-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--surface-highlight);
+  border: none;
+  border-radius: 8px;
+  color: var(--secondary);
+  cursor: pointer;
+  transition: color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.image-upload-btn:hover {
+  color: var(--accent);
+}
+
+/* Message Image Badge */
+.message-image-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: var(--accent);
+  border-radius: 4px;
+  font-size: 10px;
+  margin-bottom: 8px;
+  color: var(--primary);
+}
+
+/* Persona Selector Modal */
+.persona-selector-modal {
+  max-width: 550px;
+}
+
+.personas-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding: 12px;
+}
+
+.persona-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.persona-item:hover {
+  background: var(--surface-highlight);
+}
+
+.persona-item.active {
+  border-color: var(--accent);
+  background: var(--surface-highlight);
+}
+
+.persona-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.persona-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.persona-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.persona-desc {
+  display: block;
+  font-size: 11px;
+  color: var(--secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Profile Modal */
+.profile-modal {
+  max-width: 400px;
+}
+
+.profile-intro {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.profile-icon {
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.profile-intro p {
+  font-size: 15px;
+  color: var(--secondary);
+}
+
+.profile-modal .setting-item input {
+  width: 100%;
+  padding: 12px;
+  background: var(--surface-highlight);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--primary);
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  outline: none;
+}
+
+.profile-modal .setting-item input:focus {
+  border-color: var(--accent);
+}
+
+/* Hardware Modal */
+.hardware-modal {
+  max-width: 500px;
+}
+
+.hardware-content {
+  padding: 16px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.hardware-section {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hardware-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.hardware-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.hardware-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.hw-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hw-label {
+  font-size: 11px;
+  color: var(--secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.hw-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hw-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.hw-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.hw-stat.temp .hw-value {
+  color: var(--warning);
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .sidebar {
