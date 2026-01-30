@@ -295,7 +295,7 @@ class OMNIAPITester:
         return success, response
 
 def main():
-    print("🚀 Starting OMNI AI Backend API Tests")
+    print("🚀 Starting OMNI AI v3 Backend API Tests")
     print("=" * 50)
     
     tester = OMNIAPITester()
@@ -316,6 +316,23 @@ def main():
     # 3. Sessions list (should work even if empty)
     tester.test_sessions_list()
 
+    print("\n🆕 V3 PROFILE & PERSONA TESTS")
+    print("-" * 30)
+
+    # V3 Features - Profile Management
+    tester.test_profile_get()
+    tester.test_profile_set_name()
+    tester.test_profile_put()
+
+    # V3 Features - Personas (should return 8 personas)
+    tester.test_personas_get()
+
+    # V3 Features - Enhanced System Stats
+    tester.test_system_stats_enhanced()
+
+    # V3 Features - Image Analysis
+    tester.test_analyze_image()
+
     print("\n🤖 AI & TOOL TESTS")
     print("-" * 30)
 
@@ -326,6 +343,9 @@ def main():
 
     # 5. Chat with parameters
     tester.test_chat_with_params()
+
+    # V3 Features - Chat with Persona
+    tester.test_chat_with_persona()
 
     # 6. Web search
     tester.test_web_search()
