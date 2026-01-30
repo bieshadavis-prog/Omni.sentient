@@ -190,6 +190,110 @@ class OMNIAPITester:
             timeout=60
         )
 
+    # === V3 FEATURE TESTS ===
+    
+    def test_profile_get(self):
+        """Test getting user profile (V3 feature)"""
+        return self.run_test("Get User Profile", "GET", "profile", 200)
+
+    def test_profile_put(self):
+        """Test updating user profile (V3 feature)"""
+        return self.run_test(
+            "Update User Profile",
+            "PUT",
+            "profile",
+            200,
+            data={
+                "id": "default",
+                "name": "Khloe",
+                "preferred_name": "Khloe",
+                "created_at": datetime.now().isoformat(),
+                "last_seen": datetime.now().isoformat(),
+                "total_messages": 5,
+                "favorite_persona": "friendly"
+            }
+        )
+
+    def test_profile_set_name(self):
+        """Test setting user name (V3 feature)"""
+        return self.run_test(
+            "Set User Name",
+            "POST",
+            "profile/set-name?name=Khloe&preferred_name=Khloe",
+            200
+        )
+
+    def test_personas_get(self):
+        """Test getting all personas (V3 feature - should return 8 personas)"""
+        success, response = self.run_test("Get Personas", "GET", "personas", 200)
+        if success and isinstance(response, list):
+            print(f"   Found {len(response)} personas")
+            expected_personas = ["professional", "creative", "technical", "friendly", "concise", "mentor", "analyst", "charismatic"]
+            found_personas = [p.get('id') for p in response if isinstance(p, dict)]
+            print(f"   Personas: {found_personas}")
+            if len(response) == 8 and all(p in found_personas for p in expected_personas):
+                print("✅ All 8 expected personas found")
+            else:
+                print(f"❌ Expected 8 personas {expected_personas}, found {len(response)}: {found_personas}")
+        return success, response
+
+    def test_analyze_image(self):
+        """Test image analysis endpoint (V3 feature)"""
+        # Create a simple base64 test image (1x1 pixel)
+        test_image_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
+        return self.run_test(
+            "Analyze Image",
+            "POST",
+            "analyze-image",
+            200,
+            data={
+                "image_data": test_image_b64,
+                "prompt": "Describe this test image"
+            },
+            timeout=60
+        )
+
+    def test_chat_with_persona(self):
+        """Test chat endpoint with persona parameter (V3 feature)"""
+        return self.run_test(
+            "Chat with Persona",
+            "POST",
+            "chat",
+            200,
+            data={
+                "session_id": self.session_id + "_persona",
+                "message": "Explain quantum computing",
+                "persona": "technical",
+                "temperature": 0.7,
+                "model": "gemini-3-flash-preview",
+                "provider": "gemini"
+            },
+            timeout=60
+        )
+
+    def test_system_stats_enhanced(self):
+        """Test enhanced system stats (V3 feature - verify enhanced fields)"""
+        success, response = self.run_test("Enhanced System Stats", "GET", "system-stats", 200)
+        if success and isinstance(response, dict):
+            enhanced_fields = ["cpu_count", "cpu_freq_current", "cpu_freq_max", "memory_available_gb", "disk_used_gb", "battery_percent", "platform"]
+            found_fields = []
+            missing_fields = []
+            
+            for field in enhanced_fields:
+                if field in response:
+                    found_fields.append(field)
+                    print(f"   ✅ {field}: {response[field]}")
+                else:
+                    missing_fields.append(field)
+                    print(f"   ❌ Missing: {field}")
+            
+            if len(found_fields) >= 6:  # Allow some fields to be None/missing on certain systems
+                print(f"✅ Enhanced stats verified: {len(found_fields)}/{len(enhanced_fields)} fields present")
+            else:
+                print(f"❌ Enhanced stats incomplete: only {len(found_fields)}/{len(enhanced_fields)} fields present")
+        
+        return success, response
+
 def main():
     print("🚀 Starting OMNI AI Backend API Tests")
     print("=" * 50)
