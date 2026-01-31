@@ -1,10 +1,10 @@
 # OMNI AI - Product Requirements Document
 
 ## Overview
-OMNI AI is the most powerful AI assistant web application with comprehensive controls, voice interaction, web search, code execution, and Android PWA support.
+OMNI AI is the most powerful AI assistant web application with comprehensive controls, voice interaction, web search, code execution, image analysis, AI personas, and Android PWA support.
 
 ## Original Problem Statement
-Build a full-stack web application for OMNI AI with voice recognition, web search, code execution, phone integration using Gemini 3 Flash. User requested very simplistic design and all possible controls.
+Build a full-stack web application for OMNI AI with voice recognition, web search, code execution, image analysis, name memory, device hardware monitoring, and AI personas using Gemini 3 Flash. User requested very simplistic design and all possible controls.
 
 ## User Personas
 1. **Power Users** - Developers and tech enthusiasts who want full control over AI behavior
@@ -16,85 +16,83 @@ Build a full-stack web application for OMNI AI with voice recognition, web searc
 - Voice input/output (Web Speech API)
 - Web search (DuckDuckGo)
 - Code execution sandbox
+- Image analysis
 - Session management
 - System monitoring
+- Name memory/personalization
 
 ## What's Been Implemented ✅
 
-### v2.0 - Full Controls Update (Jan 29, 2026)
-**Backend (FastAPI):**
-- Chat endpoint with configurable temperature, max_tokens, model, provider
-- Settings management (GET/PUT /api/settings)
-- Quick actions endpoint (10 predefined prompts)
-- Model selection endpoint (6 AI models: Gemini, OpenAI, Anthropic)
-- Enhanced system stats (CPU, RAM, Disk, Network, Uptime, Temperature)
-- Session export/import
-- Multi-language code execution (Python, Node, Bash)
+### v3.0 - Ultimate Controls Update (Jan 31, 2026)
+**New Features:**
+- **User Profile & Name Memory**: OMNI remembers your name and personalizes responses
+- **8 AI Personas**: Professional, Creative, Technical, Friendly, Concise, Mentor, Analyst, Charismatic
+- **Image Analysis**: Upload images for AI analysis
+- **Enhanced Hardware Monitor**: CPU (cores, frequency), Memory (used/available/total), Disk, Network, Uptime, Battery, Platform
+- **Sliding Sidebar**: Smooth slide-in/out animation with cubic-bezier easing
 
-**Frontend (React):**
-- Settings Modal:
-  - AI Configuration: Temperature slider, Max tokens, System prompt
-  - Voice Settings: Enable/disable, Speed, Pitch, Language (10 languages)
-  - Display: Timestamps, Token count, Compact mode, Keyboard shortcuts
-- Model Selector Modal: 6 models with speed/quality badges
-- Quick Actions Modal: 10 actions (Search, Calculate, Code, Explain, Summarize, Translate, Debug, Brainstorm, Compare, Step-by-step)
-- Keyboard Shortcuts: / (focus), Ctrl+N (new), Ctrl+K (actions)
-- Session Export (JSON download)
-- Message copy button
-- Enhanced system stats grid
+**Backend Endpoints:**
+- /api/profile - GET/PUT user profile
+- /api/profile/set-name - Quick name setter
+- /api/personas - List 8 personas
+- /api/analyze-image - Image analysis
+- Enhanced /api/system-stats with cpu_count, cpu_freq, memory_available, battery, platform
 
-**PWA (Android):**
-- manifest.json with app metadata
-- Standalone display mode
-- Home screen installation support
-- Safe area handling for mobile
+**Frontend:**
+- Profile modal for name input (auto-prompts new users)
+- User card in sidebar showing name and message count
+- Persona selector modal with 8 options
+- Hardware modal with detailed system info
+- Image upload button in command bar
+- Sliding sidebar animation
 
-### v1.0 - MVP (Jan 29, 2026)
+### v2.0 - Full Controls Update
+- Settings: Temperature, Max Tokens, System Prompt
+- Voice: Speed, Pitch, Language (10 options)
+- Display: Timestamps, Token count, Compact mode
+- Model Selector: 6 AI models
+- Quick Actions: 12 presets
+- Keyboard Shortcuts
+- Session Export/Import
+- Android PWA
+
+### v1.0 - MVP
 - Basic chat with Gemini 3 Flash
 - Voice input/output
-- Web search integration
+- Web search
 - Code execution
-- Session history
 - Dark minimal UI
 
 ## Prioritized Backlog
 
-### P0 - Critical (Next)
+### P0 - Critical
 - None - All critical features implemented
 
 ### P1 - High Priority
-- Image upload and analysis
-- Multi-file code execution
-- Custom quick actions (user-defined)
+- Custom user-defined quick actions
 - Chat sharing via URL
+- Multi-language UI
 
 ### P2 - Medium Priority
-- Multiple conversation threads
-- Code syntax highlighting with language detection
-- Voice wake word ("Hey OMNI")
-- Offline mode for basic functions
-
-### P3 - Nice to Have
-- Desktop notifications
-- Widget for Android home screen
-- Browser extension
-- API rate limiting dashboard
+- Code syntax highlighting
+- Voice wake word
+- Offline mode
 
 ## Technical Architecture
 ```
-Frontend (React)
-├── App.js - Main component with all modals
-├── App.css - Dark theme styles
-└── public/manifest.json - PWA config
+Frontend (React + PWA)
+├── App.js - Main component with modals
+├── App.css - Dark theme with animations
+└── manifest.json - PWA config
 
 Backend (FastAPI)
 ├── server.py - All API endpoints
-├── .env - Configuration (EMERGENT_LLM_KEY)
-└── MongoDB - Message/Settings storage
+├── PERSONAS dict - 8 AI personality configs
+└── MongoDB - Messages/Settings/Profile
 ```
 
 ## Next Tasks
-1. Add image analysis capability
-2. Implement code syntax highlighting
-3. Add custom quick actions
-4. Add chat sharing feature
+1. Add custom quick actions
+2. Implement chat sharing
+3. Add code syntax highlighting
+

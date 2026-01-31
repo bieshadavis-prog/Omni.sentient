@@ -723,121 +723,119 @@ function App() {
         </div>
       </main>
 
-      {/* Settings Modal */}
-      {settingsOpen && (
-        <div className="modal-overlay" onClick={() => setSettingsOpen(false)}>
-          <div className="modal settings-modal" onClick={e => e.stopPropagation()} data-testid="settings-modal">
-            <div className="modal-header">
-              <h2>Settings</h2>
-              <button className="close-btn" onClick={() => setSettingsOpen(false)}><X size={20} /></button>
+      {/* Settings Panel (Sliding) */}
+      <div className={`settings-panel ${settingsOpen ? 'open' : ''}`} data-testid="settings-panel">
+        <div className="panel-header">
+          <h2>Settings</h2>
+          <button className="close-btn" onClick={() => setSettingsOpen(false)}><X size={20} /></button>
+        </div>
+        <div className="panel-content">
+          {/* AI Settings */}
+          <div className="settings-section">
+            <h3>AI Configuration</h3>
+            <div className="setting-item">
+              <label>Temperature (Creativity)</label>
+              <div className="slider-container">
+                <input type="range" min="0" max="1" step="0.1" value={settings.temperature}
+                  onChange={(e) => setSettings({...settings, temperature: parseFloat(e.target.value)})}
+                  data-testid="temperature-slider"
+                />
+                <span className="slider-value">{settings.temperature}</span>
+              </div>
+              <span className="setting-hint">Lower = precise, Higher = creative</span>
             </div>
-            <div className="modal-content">
-              {/* AI Settings */}
-              <div className="settings-section">
-                <h3>AI Configuration</h3>
-                <div className="setting-item">
-                  <label>Temperature (Creativity)</label>
-                  <div className="slider-container">
-                    <input type="range" min="0" max="1" step="0.1" value={settings.temperature}
-                      onChange={(e) => setSettings({...settings, temperature: parseFloat(e.target.value)})}
-                      data-testid="temperature-slider"
-                    />
-                    <span className="slider-value">{settings.temperature}</span>
-                  </div>
-                  <span className="setting-hint">Lower = precise, Higher = creative</span>
-                </div>
-                <div className="setting-item">
-                  <label>Max Tokens</label>
-                  <select value={settings.max_tokens} onChange={(e) => setSettings({...settings, max_tokens: parseInt(e.target.value)})} data-testid="max-tokens-select">
-                    <option value={1024}>1024 (Short)</option>
-                    <option value={2048}>2048 (Medium)</option>
-                    <option value={4096}>4096 (Long)</option>
-                    <option value={8192}>8192 (Very Long)</option>
-                  </select>
-                </div>
-                <div className="setting-item">
-                  <label>System Prompt</label>
-                  <textarea value={settings.system_prompt} onChange={(e) => setSettings({...settings, system_prompt: e.target.value})} rows={3} data-testid="system-prompt-input" />
-                </div>
-              </div>
+            <div className="setting-item">
+              <label>Max Tokens</label>
+              <select value={settings.max_tokens} onChange={(e) => setSettings({...settings, max_tokens: parseInt(e.target.value)})} data-testid="max-tokens-select">
+                <option value={1024}>1024 (Short)</option>
+                <option value={2048}>2048 (Medium)</option>
+                <option value={4096}>4096 (Long)</option>
+                <option value={8192}>8192 (Very Long)</option>
+              </select>
+            </div>
+            <div className="setting-item">
+              <label>System Prompt</label>
+              <textarea value={settings.system_prompt} onChange={(e) => setSettings({...settings, system_prompt: e.target.value})} rows={3} data-testid="system-prompt-input" />
+            </div>
+          </div>
 
-              {/* Voice Settings */}
-              <div className="settings-section">
-                <h3>Voice Settings</h3>
-                <div className="setting-item toggle">
-                  <label>Voice Output</label>
-                  <button className={`toggle-switch ${settings.voice_enabled ? 'on' : ''}`} onClick={() => setSettings({...settings, voice_enabled: !settings.voice_enabled})} data-testid="voice-toggle">
-                    <span className="toggle-thumb" />
-                  </button>
-                </div>
-                <div className="setting-item">
-                  <label>Speech Speed</label>
-                  <div className="slider-container">
-                    <input type="range" min="0.5" max="2" step="0.1" value={settings.voice_speed} onChange={(e) => setSettings({...settings, voice_speed: parseFloat(e.target.value)})} data-testid="voice-speed-slider" />
-                    <span className="slider-value">{settings.voice_speed}x</span>
-                  </div>
-                </div>
-                <div className="setting-item">
-                  <label>Speech Pitch</label>
-                  <div className="slider-container">
-                    <input type="range" min="0.5" max="2" step="0.1" value={settings.voice_pitch} onChange={(e) => setSettings({...settings, voice_pitch: parseFloat(e.target.value)})} data-testid="voice-pitch-slider" />
-                    <span className="slider-value">{settings.voice_pitch}</span>
-                  </div>
-                </div>
-                <div className="setting-item">
-                  <label>Voice Language</label>
-                  <select value={settings.voice_language} onChange={(e) => setSettings({...settings, voice_language: e.target.value})} data-testid="voice-language-select">
-                    <option value="en-US">English (US)</option>
-                    <option value="en-GB">English (UK)</option>
-                    <option value="es-ES">Spanish</option>
-                    <option value="fr-FR">French</option>
-                    <option value="de-DE">German</option>
-                    <option value="it-IT">Italian</option>
-                    <option value="pt-BR">Portuguese</option>
-                    <option value="ja-JP">Japanese</option>
-                    <option value="ko-KR">Korean</option>
-                    <option value="zh-CN">Chinese</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Display Settings */}
-              <div className="settings-section">
-                <h3>Display</h3>
-                <div className="setting-item toggle">
-                  <label>Show Timestamps</label>
-                  <button className={`toggle-switch ${settings.show_timestamps ? 'on' : ''}`} onClick={() => setSettings({...settings, show_timestamps: !settings.show_timestamps})}>
-                    <span className="toggle-thumb" />
-                  </button>
-                </div>
-                <div className="setting-item toggle">
-                  <label>Show Token Count</label>
-                  <button className={`toggle-switch ${settings.show_tokens ? 'on' : ''}`} onClick={() => setSettings({...settings, show_tokens: !settings.show_tokens})}>
-                    <span className="toggle-thumb" />
-                  </button>
-                </div>
-                <div className="setting-item toggle">
-                  <label>Compact Mode</label>
-                  <button className={`toggle-switch ${settings.compact_mode ? 'on' : ''}`} onClick={() => setSettings({...settings, compact_mode: !settings.compact_mode})}>
-                    <span className="toggle-thumb" />
-                  </button>
-                </div>
-                <div className="setting-item toggle">
-                  <label>Keyboard Shortcuts</label>
-                  <button className={`toggle-switch ${settings.keyboard_shortcuts ? 'on' : ''}`} onClick={() => setSettings({...settings, keyboard_shortcuts: !settings.keyboard_shortcuts})}>
-                    <span className="toggle-thumb" />
-                  </button>
-                </div>
+          {/* Voice Settings */}
+          <div className="settings-section">
+            <h3>Voice Settings</h3>
+            <div className="setting-item toggle">
+              <label>Voice Output</label>
+              <button className={`toggle-switch ${settings.voice_enabled ? 'on' : ''}`} onClick={() => setSettings({...settings, voice_enabled: !settings.voice_enabled})} data-testid="voice-toggle">
+                <span className="toggle-thumb" />
+              </button>
+            </div>
+            <div className="setting-item">
+              <label>Speech Speed</label>
+              <div className="slider-container">
+                <input type="range" min="0.5" max="2" step="0.1" value={settings.voice_speed} onChange={(e) => setSettings({...settings, voice_speed: parseFloat(e.target.value)})} data-testid="voice-speed-slider" />
+                <span className="slider-value">{settings.voice_speed}x</span>
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="save-btn" onClick={() => { saveSettings(settings); setSettingsOpen(false); }} data-testid="save-settings-btn">
-                <Check size={16} /> Save Settings
+            <div className="setting-item">
+              <label>Speech Pitch</label>
+              <div className="slider-container">
+                <input type="range" min="0.5" max="2" step="0.1" value={settings.voice_pitch} onChange={(e) => setSettings({...settings, voice_pitch: parseFloat(e.target.value)})} data-testid="voice-pitch-slider" />
+                <span className="slider-value">{settings.voice_pitch}</span>
+              </div>
+            </div>
+            <div className="setting-item">
+              <label>Voice Language</label>
+              <select value={settings.voice_language} onChange={(e) => setSettings({...settings, voice_language: e.target.value})} data-testid="voice-language-select">
+                <option value="en-US">English (US)</option>
+                <option value="en-GB">English (UK)</option>
+                <option value="es-ES">Spanish</option>
+                <option value="fr-FR">French</option>
+                <option value="de-DE">German</option>
+                <option value="it-IT">Italian</option>
+                <option value="pt-BR">Portuguese</option>
+                <option value="ja-JP">Japanese</option>
+                <option value="ko-KR">Korean</option>
+                <option value="zh-CN">Chinese</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Display Settings */}
+          <div className="settings-section">
+            <h3>Display</h3>
+            <div className="setting-item toggle">
+              <label>Show Timestamps</label>
+              <button className={`toggle-switch ${settings.show_timestamps ? 'on' : ''}`} onClick={() => setSettings({...settings, show_timestamps: !settings.show_timestamps})}>
+                <span className="toggle-thumb" />
+              </button>
+            </div>
+            <div className="setting-item toggle">
+              <label>Show Token Count</label>
+              <button className={`toggle-switch ${settings.show_tokens ? 'on' : ''}`} onClick={() => setSettings({...settings, show_tokens: !settings.show_tokens})}>
+                <span className="toggle-thumb" />
+              </button>
+            </div>
+            <div className="setting-item toggle">
+              <label>Compact Mode</label>
+              <button className={`toggle-switch ${settings.compact_mode ? 'on' : ''}`} onClick={() => setSettings({...settings, compact_mode: !settings.compact_mode})}>
+                <span className="toggle-thumb" />
+              </button>
+            </div>
+            <div className="setting-item toggle">
+              <label>Keyboard Shortcuts</label>
+              <button className={`toggle-switch ${settings.keyboard_shortcuts ? 'on' : ''}`} onClick={() => setSettings({...settings, keyboard_shortcuts: !settings.keyboard_shortcuts})}>
+                <span className="toggle-thumb" />
               </button>
             </div>
           </div>
         </div>
-      )}
+        <div className="panel-footer">
+          <button className="save-btn" onClick={() => { saveSettings(settings); setSettingsOpen(false); }} data-testid="save-settings-btn">
+            <Check size={16} /> Save Settings
+          </button>
+        </div>
+      </div>
+      {/* Settings Overlay */}
+      {settingsOpen && <div className="panel-overlay" onClick={() => setSettingsOpen(false)} />}
 
       {/* Quick Actions Modal */}
       {quickActionsOpen && (
