@@ -145,7 +145,7 @@ class OMNIv5SentientAPITester:
         """Test getting user profile"""
         success, response = self.run_test("Get User Profile", "GET", "profile", 200)
         if success and isinstance(response, dict):
-            expected_fields = ["id", "name", "favorite_persona", "total_chats", "streak_days", "achievements", "notes", "created_at"]
+            expected_fields = ["id", "name", "memories", "interests", "total_chats", "images_generated", "favorite_mode", "created_at"]
             for field in expected_fields:
                 if field in response:
                     print(f"   ✅ {field}: {response[field]}")
@@ -158,62 +158,51 @@ class OMNIv5SentientAPITester:
         success, response = self.run_test(
             "Update User Profile",
             "PUT",
-            "profile?name=Khloe&favorite_persona=genius",
+            "profile?name=Khloe&favorite_mode=genius",
             200
         )
         return success, response
 
-    def test_achievements_get(self):
-        """Test getting achievements - should return 10 achievements"""
-        success, response = self.run_test("Get Achievements", "GET", "achievements", 200)
-        if success and isinstance(response, list):
-            print(f"   Found {len(response)} achievements")
-            if len(response) == 10:
-                print("✅ All 10 expected achievements found")
-                # Check achievement structure
-                for achievement in response[:3]:  # Check first 3
-                    if isinstance(achievement, dict):
-                        required_fields = ["id", "name", "description", "icon", "unlocked"]
-                        missing = [f for f in required_fields if f not in achievement]
-                        if missing:
-                            print(f"   ❌ Achievement {achievement.get('id')} missing fields: {missing}")
-                        else:
-                            print(f"   ✅ Achievement {achievement.get('id')}: {achievement.get('name')}")
-            else:
-                print(f"❌ Expected 10 achievements, found {len(response)}")
-        return success, response
-
-    def test_notes_get(self):
-        """Test getting notes"""
-        return self.run_test("Get Notes", "GET", "notes", 200)
-
-    def test_notes_post(self):
-        """Test creating a note"""
+    def test_remember_endpoint(self):
+        """Test adding a memory"""
         success, response = self.run_test(
-            "Create Note",
+            "Add Memory",
             "POST",
-            "notes",
-            200,
-            data={
-                "title": "Test Note",
-                "content": "This is a test note for OMNI v4"
-            }
+            "remember?fact=User likes testing OMNI v5",
+            200
         )
+        if success and isinstance(response, dict):
+            expected_fields = ["success", "memory"]
+            for field in expected_fields:
+                if field in response:
+                    print(f"   ✅ {field}: {response[field]}")
+                else:
+                    print(f"   ❌ Missing: {field}")
         return success, response
 
-    def test_notes_delete(self):
-        """Test deleting a note"""
-        # First create a note to delete
-        create_success, create_response = self.test_notes_post()
-        if create_success:
-            # Try to delete with a test ID
-            return self.run_test(
-                "Delete Note",
-                "DELETE",
-                "notes/test_note_id",
-                200
-            )
-        return False, {}
+    def test_memories_get(self):
+        """Test getting all memories"""
+        success, response = self.run_test("Get Memories", "GET", "memories", 200)
+        if success and isinstance(response, dict):
+            if "memories" in response:
+                print(f"   ✅ memories: {len(response['memories'])} memories found")
+                if response['memories']:
+                    print(f"   Latest: {response['memories'][-1]}")
+            else:
+                print(f"   ❌ Missing: memories field")
+        return success, response
+
+    def test_inspire_endpoint(self):
+        """Test getting inspiration"""
+        success, response = self.run_test("Get Inspiration", "GET", "inspire", 200)
+        if success and isinstance(response, dict):
+            expected_fields = ["type", "content", "emoji"]
+            for field in expected_fields:
+                if field in response:
+                    print(f"   ✅ {field}: {response[field]}")
+                else:
+                    print(f"   ❌ Missing: {field}")
+        return success, response
 
     def test_sessions_list(self):
         """Test getting sessions list"""
