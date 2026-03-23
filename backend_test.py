@@ -230,19 +230,7 @@ class OMNIv5SentientAPITester:
         """Test getting system stats"""
         success, response = self.run_test("Get Stats", "GET", "stats", 200)
         if success and isinstance(response, dict):
-            expected_fields = ["cpu", "memory", "total_chats", "achievements", "notes", "streak"]
-            for field in expected_fields:
-                if field in response:
-                    print(f"   ✅ {field}: {response[field]}")
-                else:
-                    print(f"   ❌ Missing: {field}")
-        return success, response
-
-    def test_daily_tip(self):
-        """Test getting daily tip"""
-        success, response = self.run_test("Get Daily Tip", "GET", "daily-tip", 200)
-        if success and isinstance(response, dict):
-            expected_fields = ["tip", "icon"]
+            expected_fields = ["cpu", "memory", "total_chats", "images_generated", "memories", "modes_available"]
             for field in expected_fields:
                 if field in response:
                     print(f"   ✅ {field}: {response[field]}")
@@ -264,7 +252,7 @@ class OMNIv5SentientAPITester:
         return self.run_test(
             "Code Execution",
             "POST",
-            "execute?code=print('Hello from OMNI v4!')",
+            "execute?code=print('Hello from OMNI v5 SENTIENT!')",
             200
         )
 
