@@ -52,56 +52,139 @@ class OMNIv4APITester:
             return False, {}
 
     def test_health_check(self):
-        """Test API health check"""
-        return self.run_test("API Health Check", "GET", "", 200)
+        """Test API health check - should return status, version, tagline"""
+        success, response = self.run_test("API Health Check", "GET", "", 200)
+        if success and isinstance(response, dict):
+            expected_fields = ["status", "version", "tagline"]
+            for field in expected_fields:
+                if field in response:
+                    print(f"   ✅ {field}: {response[field]}")
+                else:
+                    print(f"   ❌ Missing: {field}")
+        return success, response
 
-    def test_chat(self):
-        """Test chat endpoint with AI"""
+    def test_personas_get(self):
+        """Test getting all personas - should return 6 personas for v4"""
+        success, response = self.run_test("Get Personas", "GET", "personas", 200)
+        if success and isinstance(response, list):
+            print(f"   Found {len(response)} personas")
+            expected_personas = ["default", "genius", "creative", "coder", "coach", "zen"]
+            found_personas = [p.get('id') for p in response if isinstance(p, dict)]
+            print(f"   Personas: {found_personas}")
+            if len(response) == 6 and all(p in found_personas for p in expected_personas):
+                print("✅ All 6 expected v4 personas found")
+                # Check persona structure
+                for persona in response:
+                    if isinstance(persona, dict):
+                        required_fields = ["id", "name", "emoji", "color", "prompt"]
+                        missing = [f for f in required_fields if f not in persona]
+                        if missing:
+                            print(f"   ❌ Persona {persona.get('id')} missing fields: {missing}")
+                        else:
+                            print(f"   ✅ Persona {persona.get('id')} has all required fields")
+            else:
+                print(f"❌ Expected 6 personas {expected_personas}, found {len(response)}: {found_personas}")
+        return success, response
+
+    def test_chat_with_persona(self):
+        """Test chat endpoint with persona parameter"""
         success, response = self.run_test(
-            "Chat with AI",
+            "Chat with Persona",
             "POST",
             "chat",
             200,
             data={
                 "session_id": self.session_id,
-                "message": "Hello, what is 2+2?"
+                "message": "Hello, what is 2+2?",
+                "persona": "genius"
             },
-            timeout=60  # AI responses can take longer
+            timeout=60
+        )
+        if success and isinstance(response, dict):
+            expected_fields = ["id", "content", "timestamp", "persona", "suggestions"]
+            for field in expected_fields:
+                if field in response:
+                    print(f"   ✅ {field}: {str(response[field])[:50]}...")
+                else:
+                    print(f"   ❌ Missing: {field}")
+        return success, response
+
+    def test_profile_get(self):
+        """Test getting user profile"""
+        success, response = self.run_test("Get User Profile", "GET", "profile", 200)
+        if success and isinstance(response, dict):
+            expected_fields = ["id", "name", "favorite_persona", "total_chats", "streak_days", "achievements", "notes", "created_at"]
+            for field in expected_fields:
+                if field in response:
+                    print(f"   ✅ {field}: {response[field]}")
+                else:
+                    print(f"   ❌ Missing: {field}")
+        return success, response
+
+    def test_profile_put(self):
+        """Test updating user profile"""
+        success, response = self.run_test(
+            "Update User Profile",
+            "PUT",
+            "profile?name=Khloe&favorite_persona=genius",
+            200
         )
         return success, response
 
-    def test_system_stats(self):
-        """Test system stats endpoint"""
-        return self.run_test("System Stats", "GET", "system-stats", 200)
+    def test_achievements_get(self):
+        """Test getting achievements - should return 10 achievements"""
+        success, response = self.run_test("Get Achievements", "GET", "achievements", 200)
+        if success and isinstance(response, list):
+            print(f"   Found {len(response)} achievements")
+            if len(response) == 10:
+                print("✅ All 10 expected achievements found")
+                # Check achievement structure
+                for achievement in response[:3]:  # Check first 3
+                    if isinstance(achievement, dict):
+                        required_fields = ["id", "name", "description", "icon", "unlocked"]
+                        missing = [f for f in required_fields if f not in achievement]
+                        if missing:
+                            print(f"   ❌ Achievement {achievement.get('id')} missing fields: {missing}")
+                        else:
+                            print(f"   ✅ Achievement {achievement.get('id')}: {achievement.get('name')}")
+            else:
+                print(f"❌ Expected 10 achievements, found {len(response)}")
+        return success, response
 
-    def test_web_search(self):
-        """Test web search endpoint"""
-        return self.run_test(
-            "Web Search",
+    def test_notes_get(self):
+        """Test getting notes"""
+        return self.run_test("Get Notes", "GET", "notes", 200)
+
+    def test_notes_post(self):
+        """Test creating a note"""
+        success, response = self.run_test(
+            "Create Note",
             "POST",
-            "search",
+            "notes",
             200,
             data={
-                "query": "Python programming",
-                "max_results": 3
+                "title": "Test Note",
+                "content": "This is a test note for OMNI v4"
             }
         )
+        return success, response
 
-    def test_code_execution(self):
-        """Test code execution endpoint"""
-        return self.run_test(
-            "Code Execution",
-            "POST",
-            "execute",
-            200,
-            data={
-                "code": "print('Hello from OMNI!')\nresult = 5 * 5\nprint(f'5 * 5 = {result}')",
-                "timeout": 5
-            }
-        )
+    def test_notes_delete(self):
+        """Test deleting a note"""
+        # First create a note to delete
+        create_success, create_response = self.test_notes_post()
+        if create_success:
+            # Try to delete with a test ID
+            return self.run_test(
+                "Delete Note",
+                "DELETE",
+                "notes/test_note_id",
+                200
+            )
+        return False, {}
 
     def test_sessions_list(self):
-        """Test sessions listing"""
+        """Test getting sessions list"""
         return self.run_test("List Sessions", "GET", "sessions", 200)
 
     def test_session_messages(self):
@@ -113,8 +196,8 @@ class OMNIv4APITester:
             200
         )
 
-    def test_delete_session(self):
-        """Test session deletion"""
+    def test_session_delete(self):
+        """Test deleting a session"""
         return self.run_test(
             "Delete Session",
             "DELETE",
@@ -122,177 +205,47 @@ class OMNIv4APITester:
             200
         )
 
-    def test_settings_get(self):
-        """Test getting user settings"""
-        return self.run_test("Get Settings", "GET", "settings", 200)
-
-    def test_settings_put(self):
-        """Test updating user settings"""
-        return self.run_test(
-            "Update Settings",
-            "PUT",
-            "settings",
-            200,
-            data={
-                "id": "default",
-                "temperature": 0.8,
-                "max_tokens": 2048,
-                "model": "gemini-3-flash-preview",
-                "provider": "gemini",
-                "voice_enabled": True,
-                "voice_speed": 1.0,
-                "voice_pitch": 1.0,
-                "voice_language": "en-US",
-                "theme": "dark",
-                "auto_save": True,
-                "show_timestamps": True,
-                "show_tokens": False,
-                "compact_mode": False,
-                "keyboard_shortcuts": True,
-                "notification_sound": True,
-                "system_prompt": "You are OMNI, the most powerful AI assistant."
-            }
-        )
-
-    def test_quick_actions(self):
-        """Test quick actions endpoint"""
-        return self.run_test("Quick Actions", "GET", "quick-actions", 200)
-
-    def test_models(self):
-        """Test available models endpoint"""
-        return self.run_test("Available Models", "GET", "models", 200)
-
-    def test_export_session(self):
-        """Test session export"""
-        return self.run_test(
-            "Export Session",
-            "GET",
-            f"sessions/{self.session_id}/export",
-            200
-        )
-
-    def test_chat_with_params(self):
-        """Test chat endpoint with temperature and model parameters"""
-        return self.run_test(
-            "Chat with Parameters",
-            "POST",
-            "chat",
-            200,
-            data={
-                "session_id": self.session_id + "_params",
-                "message": "What is the capital of France?",
-                "temperature": 0.5,
-                "max_tokens": 1024,
-                "model": "gemini-3-flash-preview",
-                "provider": "gemini",
-                "system_prompt": "You are a helpful geography assistant."
-            },
-            timeout=60
-        )
-
-    # === V3 FEATURE TESTS ===
-    
-    def test_profile_get(self):
-        """Test getting user profile (V3 feature)"""
-        return self.run_test("Get User Profile", "GET", "profile", 200)
-
-    def test_profile_put(self):
-        """Test updating user profile (V3 feature)"""
-        return self.run_test(
-            "Update User Profile",
-            "PUT",
-            "profile",
-            200,
-            data={
-                "id": "default",
-                "name": "Khloe",
-                "preferred_name": "Khloe",
-                "created_at": datetime.now().isoformat(),
-                "last_seen": datetime.now().isoformat(),
-                "total_messages": 5,
-                "favorite_persona": "friendly"
-            }
-        )
-
-    def test_profile_set_name(self):
-        """Test setting user name (V3 feature)"""
-        return self.run_test(
-            "Set User Name",
-            "POST",
-            "profile/set-name?name=Khloe&preferred_name=Khloe",
-            200
-        )
-
-    def test_personas_get(self):
-        """Test getting all personas (V3 feature - should return 8 personas)"""
-        success, response = self.run_test("Get Personas", "GET", "personas", 200)
-        if success and isinstance(response, list):
-            print(f"   Found {len(response)} personas")
-            expected_personas = ["professional", "creative", "technical", "friendly", "concise", "mentor", "analyst", "charismatic"]
-            found_personas = [p.get('id') for p in response if isinstance(p, dict)]
-            print(f"   Personas: {found_personas}")
-            if len(response) == 8 and all(p in found_personas for p in expected_personas):
-                print("✅ All 8 expected personas found")
-            else:
-                print(f"❌ Expected 8 personas {expected_personas}, found {len(response)}: {found_personas}")
-        return success, response
-
-    def test_analyze_image(self):
-        """Test image analysis endpoint (V3 feature)"""
-        # Create a simple base64 test image (1x1 pixel)
-        test_image_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
-        return self.run_test(
-            "Analyze Image",
-            "POST",
-            "analyze-image",
-            200,
-            data={
-                "image_data": test_image_b64,
-                "prompt": "Describe this test image"
-            },
-            timeout=60
-        )
-
-    def test_chat_with_persona(self):
-        """Test chat endpoint with persona parameter (V3 feature)"""
-        return self.run_test(
-            "Chat with Persona",
-            "POST",
-            "chat",
-            200,
-            data={
-                "session_id": self.session_id + "_persona",
-                "message": "Explain quantum computing",
-                "persona": "technical",
-                "temperature": 0.7,
-                "model": "gemini-3-flash-preview",
-                "provider": "gemini"
-            },
-            timeout=60
-        )
-
-    def test_system_stats_enhanced(self):
-        """Test enhanced system stats (V3 feature - verify enhanced fields)"""
-        success, response = self.run_test("Enhanced System Stats", "GET", "system-stats", 200)
+    def test_stats_get(self):
+        """Test getting system stats"""
+        success, response = self.run_test("Get Stats", "GET", "stats", 200)
         if success and isinstance(response, dict):
-            enhanced_fields = ["cpu_count", "cpu_freq_current", "cpu_freq_max", "memory_available_gb", "disk_used_gb", "battery_percent", "platform"]
-            found_fields = []
-            missing_fields = []
-            
-            for field in enhanced_fields:
+            expected_fields = ["cpu", "memory", "total_chats", "achievements", "notes", "streak"]
+            for field in expected_fields:
                 if field in response:
-                    found_fields.append(field)
                     print(f"   ✅ {field}: {response[field]}")
                 else:
-                    missing_fields.append(field)
                     print(f"   ❌ Missing: {field}")
-            
-            if len(found_fields) >= 6:  # Allow some fields to be None/missing on certain systems
-                print(f"✅ Enhanced stats verified: {len(found_fields)}/{len(enhanced_fields)} fields present")
-            else:
-                print(f"❌ Enhanced stats incomplete: only {len(found_fields)}/{len(enhanced_fields)} fields present")
-        
         return success, response
+
+    def test_daily_tip(self):
+        """Test getting daily tip"""
+        success, response = self.run_test("Get Daily Tip", "GET", "daily-tip", 200)
+        if success and isinstance(response, dict):
+            expected_fields = ["tip", "icon"]
+            for field in expected_fields:
+                if field in response:
+                    print(f"   ✅ {field}: {response[field]}")
+                else:
+                    print(f"   ❌ Missing: {field}")
+        return success, response
+
+    def test_web_search(self):
+        """Test web search endpoint"""
+        return self.run_test(
+            "Web Search",
+            "POST",
+            "search?query=Python programming&max_results=3",
+            200
+        )
+
+    def test_code_execution(self):
+        """Test code execution endpoint"""
+        return self.run_test(
+            "Code Execution",
+            "POST",
+            "execute?code=print('Hello from OMNI v4!')",
+            200
+        )
 
 def main():
     print("🚀 Starting OMNI AI v3 Backend API Tests")
