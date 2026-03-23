@@ -52,59 +52,91 @@ class OMNIv5SentientAPITester:
             return False, {}
 
     def test_health_check(self):
-        """Test API health check - should return status, version, tagline"""
+        """Test API health check - should return OMNI ONLINE status with capabilities"""
         success, response = self.run_test("API Health Check", "GET", "", 200)
         if success and isinstance(response, dict):
-            expected_fields = ["status", "version", "tagline"]
+            expected_fields = ["status", "version", "capabilities", "tagline"]
             for field in expected_fields:
                 if field in response:
                     print(f"   ✅ {field}: {response[field]}")
                 else:
                     print(f"   ❌ Missing: {field}")
+            
+            # Check specific V5 values
+            if response.get("status") == "OMNI ONLINE":
+                print("   ✅ Status: OMNI ONLINE confirmed")
+            if "5.0" in str(response.get("version", "")):
+                print("   ✅ Version: V5 confirmed")
+            if isinstance(response.get("capabilities"), list) and len(response["capabilities"]) >= 6:
+                print(f"   ✅ Capabilities: {len(response['capabilities'])} found")
         return success, response
 
-    def test_personas_get(self):
-        """Test getting all personas - should return 6 personas for v4"""
-        success, response = self.run_test("Get Personas", "GET", "personas", 200)
+    def test_modes_get(self):
+        """Test getting all OMNI modes - should return 8 modes for v5"""
+        success, response = self.run_test("Get OMNI Modes", "GET", "modes", 200)
         if success and isinstance(response, list):
-            print(f"   Found {len(response)} personas")
-            expected_personas = ["default", "genius", "creative", "coder", "coach", "zen"]
-            found_personas = [p.get('id') for p in response if isinstance(p, dict)]
-            print(f"   Personas: {found_personas}")
-            if len(response) == 6 and all(p in found_personas for p in expected_personas):
-                print("✅ All 6 expected v4 personas found")
-                # Check persona structure
-                for persona in response:
-                    if isinstance(persona, dict):
-                        required_fields = ["id", "name", "emoji", "color", "prompt"]
-                        missing = [f for f in required_fields if f not in persona]
+            print(f"   Found {len(response)} modes")
+            expected_modes = ["default", "genius", "creative", "architect", "visionary", "philosopher", "hacker", "muse"]
+            found_modes = [m.get('id') for m in response if isinstance(m, dict)]
+            print(f"   Modes: {found_modes}")
+            if len(response) == 8 and all(m in found_modes for m in expected_modes):
+                print("✅ All 8 expected v5 modes found")
+                # Check mode structure
+                for mode in response:
+                    if isinstance(mode, dict):
+                        required_fields = ["id", "name", "emoji", "color"]
+                        missing = [f for f in required_fields if f not in mode]
                         if missing:
-                            print(f"   ❌ Persona {persona.get('id')} missing fields: {missing}")
+                            print(f"   ❌ Mode {mode.get('id')} missing fields: {missing}")
                         else:
-                            print(f"   ✅ Persona {persona.get('id')} has all required fields")
+                            print(f"   ✅ Mode {mode.get('id')}: {mode.get('name')} {mode.get('emoji')}")
             else:
-                print(f"❌ Expected 6 personas {expected_personas}, found {len(response)}: {found_personas}")
+                print(f"❌ Expected 8 modes {expected_modes}, found {len(response)}: {found_modes}")
         return success, response
 
-    def test_chat_with_persona(self):
-        """Test chat endpoint with persona parameter"""
+    def test_chat_with_mode(self):
+        """Test chat endpoint with mode parameter"""
         success, response = self.run_test(
-            "Chat with Persona",
+            "Chat with Mode",
             "POST",
             "chat",
             200,
             data={
                 "session_id": self.session_id,
-                "message": "Hello, what is 2+2?",
-                "persona": "genius"
+                "message": "Hello OMNI, what is 2+2?",
+                "mode": "genius"
             },
             timeout=60
         )
         if success and isinstance(response, dict):
-            expected_fields = ["id", "content", "timestamp", "persona", "suggestions"]
+            expected_fields = ["id", "content", "timestamp", "mode", "suggestions"]
             for field in expected_fields:
                 if field in response:
                     print(f"   ✅ {field}: {str(response[field])[:50]}...")
+                else:
+                    print(f"   ❌ Missing: {field}")
+        return success, response
+
+    def test_imagine_endpoint(self):
+        """Test image generation endpoint"""
+        success, response = self.run_test(
+            "Image Generation",
+            "POST",
+            "imagine",
+            200,
+            data={
+                "prompt": "A futuristic AI robot in a digital landscape"
+            },
+            timeout=60
+        )
+        if success and isinstance(response, dict):
+            expected_fields = ["success", "image", "description"]
+            for field in expected_fields:
+                if field in response:
+                    if field == "image" and response[field]:
+                        print(f"   ✅ {field}: Base64 image data received ({len(response[field])} chars)")
+                    else:
+                        print(f"   ✅ {field}: {str(response[field])[:50]}...")
                 else:
                     print(f"   ❌ Missing: {field}")
         return success, response
