@@ -3,7 +3,7 @@ import sys
 import json
 from datetime import datetime
 
-class OMNIAPITester:
+class OMNIv4APITester:
     def __init__(self, base_url="https://omnilisten-1.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tests_run = 0
