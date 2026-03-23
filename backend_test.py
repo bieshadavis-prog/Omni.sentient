@@ -248,90 +248,77 @@ class OMNIv4APITester:
         )
 
 def main():
-    print("🚀 Starting OMNI AI v3 Backend API Tests")
+    print("🚀 Starting OMNI AI v4 Backend API Tests")
     print("=" * 50)
     
-    tester = OMNIAPITester()
+    tester = OMNIv4APITester()
     
     # Test basic functionality first
     print("\n📋 BASIC API TESTS")
     print("-" * 30)
     
-    # 1. Health check
-    health_success, _ = tester.test_health_check()
+    # 1. Health check - should return status, version, tagline
+    health_success, health_response = tester.test_health_check()
     if not health_success:
         print("❌ API health check failed - stopping tests")
         return 1
 
-    # 2. System stats
-    tester.test_system_stats()
-
-    # 3. Sessions list (should work even if empty)
-    tester.test_sessions_list()
-
-    print("\n🆕 V3 PROFILE & PERSONA TESTS")
+    print("\n🎭 PERSONA TESTS (V4 - 6 personas)")
     print("-" * 30)
-
-    # V3 Features - Profile Management
-    tester.test_profile_get()
-    tester.test_profile_set_name()
-    tester.test_profile_put()
-
-    # V3 Features - Personas (should return 8 personas)
+    
+    # 2. Get personas - should return 6 personas for v4
     tester.test_personas_get()
 
-    # V3 Features - Enhanced System Stats
-    tester.test_system_stats_enhanced()
-
-    # V3 Features - Image Analysis
-    tester.test_analyze_image()
-
-    print("\n🤖 AI & TOOL TESTS")
+    print("\n👤 PROFILE TESTS")
     print("-" * 30)
+    
+    # 3. Profile management
+    tester.test_profile_get()
+    tester.test_profile_put()
 
-    # 4. Chat with AI (this will create a session)
-    chat_success, chat_response = tester.test_chat()
+    print("\n🏆 ACHIEVEMENTS TESTS (V4 - 10 achievements)")
+    print("-" * 30)
+    
+    # 4. Achievements - should return 10 achievements
+    tester.test_achievements_get()
+
+    print("\n📝 NOTES TESTS")
+    print("-" * 30)
+    
+    # 5. Notes CRUD operations
+    tester.test_notes_get()
+    tester.test_notes_post()
+    tester.test_notes_delete()
+
+    print("\n📊 STATS & TIPS TESTS")
+    print("-" * 30)
+    
+    # 6. Stats and daily tip
+    tester.test_stats_get()
+    tester.test_daily_tip()
+
+    print("\n💬 CHAT TESTS")
+    print("-" * 30)
+    
+    # 7. Chat with persona
+    chat_success, chat_response = tester.test_chat_with_persona()
     if chat_success:
         print(f"   AI Response: {chat_response.get('content', 'No content')[:100]}...")
 
-    # 5. Chat with parameters
-    tester.test_chat_with_params()
-
-    # V3 Features - Chat with Persona
-    tester.test_chat_with_persona()
-
-    # 6. Web search
-    tester.test_web_search()
-
-    # 7. Code execution
-    tester.test_code_execution()
-
-    print("\n⚙️ SETTINGS & CONFIGURATION TESTS")
+    print("\n📋 SESSION MANAGEMENT TESTS")
     print("-" * 30)
-
-    # 8. Get settings
-    tester.test_settings_get()
-
-    # 9. Update settings
-    tester.test_settings_put()
-
-    # 10. Quick actions
-    tester.test_quick_actions()
-
-    # 11. Available models
-    tester.test_models()
-
-    print("\n📝 SESSION MANAGEMENT TESTS")
-    print("-" * 30)
-
-    # 12. Get session messages (after chat)
+    
+    # 8. Session management
+    tester.test_sessions_list()
     tester.test_session_messages()
+    tester.test_session_delete()
 
-    # 13. Export session
-    tester.test_export_session()
-
-    # 14. Delete session
-    tester.test_delete_session()
+    print("\n🔧 TOOL TESTS")
+    print("-" * 30)
+    
+    # 9. Web search and code execution
+    tester.test_web_search()
+    tester.test_code_execution()
 
     # Print final results
     print("\n" + "=" * 50)
