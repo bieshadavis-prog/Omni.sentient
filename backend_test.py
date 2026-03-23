@@ -257,26 +257,26 @@ class OMNIv5SentientAPITester:
         )
 
 def main():
-    print("🚀 Starting OMNI AI v4 Backend API Tests")
+    print("🚀 Starting OMNI AI v5 SENTIENT Backend API Tests")
     print("=" * 50)
     
-    tester = OMNIv4APITester()
+    tester = OMNIv5SentientAPITester()
     
     # Test basic functionality first
     print("\n📋 BASIC API TESTS")
     print("-" * 30)
     
-    # 1. Health check - should return status, version, tagline
+    # 1. Health check - should return OMNI ONLINE status with capabilities
     health_success, health_response = tester.test_health_check()
     if not health_success:
         print("❌ API health check failed - stopping tests")
         return 1
 
-    print("\n🎭 PERSONA TESTS (V4 - 6 personas)")
+    print("\n🧠 OMNI MODES TESTS (V5 - 8 modes)")
     print("-" * 30)
     
-    # 2. Get personas - should return 6 personas for v4
-    tester.test_personas_get()
+    # 2. Get modes - should return 8 modes for v5
+    tester.test_modes_get()
 
     print("\n👤 PROFILE TESTS")
     print("-" * 30)
@@ -285,39 +285,43 @@ def main():
     tester.test_profile_get()
     tester.test_profile_put()
 
-    print("\n🏆 ACHIEVEMENTS TESTS (V4 - 10 achievements)")
+    print("\n🧠 MEMORY SYSTEM TESTS")
     print("-" * 30)
     
-    # 4. Achievements - should return 10 achievements
-    tester.test_achievements_get()
+    # 4. Memory system
+    tester.test_remember_endpoint()
+    tester.test_memories_get()
 
-    print("\n📝 NOTES TESTS")
+    print("\n✨ INSPIRATION TESTS")
     print("-" * 30)
     
-    # 5. Notes CRUD operations
-    tester.test_notes_get()
-    tester.test_notes_post()
-    tester.test_notes_delete()
+    # 5. Inspiration system
+    tester.test_inspire_endpoint()
 
-    print("\n📊 STATS & TIPS TESTS")
+    print("\n📊 STATS TESTS")
     print("-" * 30)
     
-    # 6. Stats and daily tip
+    # 6. Stats
     tester.test_stats_get()
-    tester.test_daily_tip()
 
     print("\n💬 CHAT TESTS")
     print("-" * 30)
     
-    # 7. Chat with persona
-    chat_success, chat_response = tester.test_chat_with_persona()
+    # 7. Chat with mode
+    chat_success, chat_response = tester.test_chat_with_mode()
     if chat_success:
         print(f"   AI Response: {chat_response.get('content', 'No content')[:100]}...")
+
+    print("\n🖼️ IMAGE GENERATION TESTS")
+    print("-" * 30)
+    
+    # 8. Image generation
+    tester.test_imagine_endpoint()
 
     print("\n📋 SESSION MANAGEMENT TESTS")
     print("-" * 30)
     
-    # 8. Session management
+    # 9. Session management
     tester.test_sessions_list()
     tester.test_session_messages()
     tester.test_session_delete()
@@ -325,7 +329,7 @@ def main():
     print("\n🔧 TOOL TESTS")
     print("-" * 30)
     
-    # 9. Web search and code execution
+    # 10. Web search and code execution
     tester.test_web_search()
     tester.test_code_execution()
 
