@@ -4,103 +4,84 @@ import axios from "axios";
 import { Toaster, toast } from "sonner";
 import { 
   Send, Mic, MicOff, Menu, X, Plus, Trash2, 
-  Settings, User, Trophy, StickyNote, Zap, 
-  Volume2, VolumeX, Sun, Moon, Sparkles,
-  Brain, Palette, Code, Dumbbell, Leaf,
-  ChevronRight, Search, MessageSquare, Copy,
-  Lightbulb, TrendingUp
+  Settings, User, Zap, Volume2, VolumeX, 
+  Brain, Palette, Code, Eye, Sparkles, Skull,
+  Compass, Bird, Image, Search, Copy, Download,
+  ChevronRight, Lightbulb, MessageSquare, Cpu,
+  MemoryStick, RefreshCw, Clock
 } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const genId = () => `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-// Persona icons
-const personaIcons = {
+// Mode icons
+const modeIcons = {
   default: Zap,
   genius: Brain,
   creative: Palette,
-  coder: Code,
-  coach: Dumbbell,
-  zen: Leaf
+  architect: Compass,
+  visionary: Eye,
+  philosopher: Bird,
+  hacker: Skull,
+  muse: Sparkles
 };
 
 function App() {
-  // Core state
+  // State
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [sessionId, setSessionId] = useState(genId());
-  
-  // UI state
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isListening, setIsListening] = useState(false);
-  
-  // Data state
   const [sessions, setSessions] = useState([]);
-  const [personas, setPersonas] = useState([]);
-  const [currentPersona, setCurrentPersona] = useState("default");
-  const [profile, setProfile] = useState({ name: "", total_chats: 0, achievements: [] });
-  const [achievements, setAchievements] = useState([]);
-  const [notes, setNotes] = useState([]);
+  const [modes, setModes] = useState([]);
+  const [currentMode, setCurrentMode] = useState("default");
+  const [profile, setProfile] = useState({ name: "", total_chats: 0, images_generated: 0, memories: [] });
   const [stats, setStats] = useState({});
-  const [dailyTip, setDailyTip] = useState({});
+  const [inspiration, setInspiration] = useState({});
+  const [imagePreview, setImagePreview] = useState(null);
   
-  // Refs
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const recognitionRef = useRef(null);
 
   // Initialize
   useEffect(() => {
-    fetchPersonas();
+    fetchModes();
     fetchProfile();
     fetchSessions();
-    fetchAchievements();
-    fetchNotes();
     fetchStats();
-    fetchDailyTip();
-    initSpeechRecognition();
-    
-    const statsInterval = setInterval(fetchStats, 10000);
-    return () => clearInterval(statsInterval);
+    fetchInspiration();
+    initSpeech();
+    const interval = setInterval(fetchStats, 15000);
+    return () => clearInterval(interval);
   }, []);
 
-  // Auto-scroll
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Apply theme
-  useEffect(() => {
-    document.documentElement.classList.toggle("light", !darkMode);
-  }, [darkMode]);
-
-  // Speech recognition setup
-  const initSpeechRecognition = () => {
+  const initSpeech = () => {
     if ('webkitSpeechRecognition' in window) {
       const SR = window.webkitSpeechRecognition;
       recognitionRef.current = new SR();
       recognitionRef.current.continuous = false;
-      recognitionRef.current.interimResults = false;
-      
       recognitionRef.current.onresult = (e) => {
         setInput(e.results[0][0].transcript);
         setIsListening(false);
       };
-      
       recognitionRef.current.onerror = () => setIsListening(false);
       recognitionRef.current.onend = () => setIsListening(false);
     }
   };
 
-  // Fetch functions
-  const fetchPersonas = async () => {
+  const fetchModes = async () => {
     try {
-      const { data } = await axios.get(`${API}/personas`);
-      setPersonas(data);
+      const { data } = await axios.get(`${API}/modes`);
+      setModes(data);
     } catch (e) { console.error(e); }
   };
 
@@ -118,20 +99,6 @@ function App() {
     } catch (e) { console.error(e); }
   };
 
-  const fetchAchievements = async () => {
-    try {
-      const { data } = await axios.get(`${API}/achievements`);
-      setAchievements(data);
-    } catch (e) { console.error(e); }
-  };
-
-  const fetchNotes = async () => {
-    try {
-      const { data } = await axios.get(`${API}/notes`);
-      setNotes(data);
-    } catch (e) { console.error(e); }
-  };
-
   const fetchStats = async () => {
     try {
       const { data } = await axios.get(`${API}/stats`);
@@ -139,14 +106,23 @@ function App() {
     } catch (e) { console.error(e); }
   };
 
-  const fetchDailyTip = async () => {
+  const fetchInspiration = async () => {
     try {
-      const { data } = await axios.get(`${API}/daily-tip`);
-      setDailyTip(data);
+      const { data } = await axios.get(`${API}/inspire`);
+      setInspiration(data);
     } catch (e) { console.error(e); }
   };
 
-  // Actions
+  const speak = useCallback((text) => {
+    if (!voiceEnabled || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const clean = text.replace(/```[\s\S]*?```/g, '').replace(/\*\*/g, '').replace(/\[\[.*?\]\]/g, '').slice(0, 400);
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.rate = 1.05;
+    utterance.pitch = 1;
+    window.speechSynthesis.speak(utterance);
+  }, [voiceEnabled]);
+
   const sendMessage = async () => {
     if (!input.trim() || loading) return;
     
@@ -160,42 +136,53 @@ function App() {
       const { data } = await axios.post(`${API}/chat`, {
         session_id: sessionId,
         message: msg,
-        persona: currentPersona
+        mode: currentMode
       });
       
-      setMessages(prev => [...prev, { 
+      const assistantMsg = { 
         role: "assistant", 
         content: data.content, 
         id: data.id,
         suggestions: data.suggestions,
-        persona: data.persona
-      }]);
+        mode: data.mode,
+        image: data.image,
+        thinking: data.thinking,
+        actions: data.actions_taken
+      };
       
+      setMessages(prev => [...prev, assistantMsg]);
       if (voiceEnabled) speak(data.content);
       fetchSessions();
       fetchStats();
-      fetchAchievements();
+      fetchProfile();
     } catch (e) {
-      toast.error("Failed to send message");
+      toast.error("OMNI encountered an error");
+      console.error(e);
     } finally {
       setLoading(false);
     }
   };
 
-  const speak = useCallback((text) => {
-    if (!voiceEnabled || !window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
-    const clean = text.replace(/```[\s\S]*?```/g, '').replace(/\*\*/g, '').slice(0, 300);
-    const utterance = new SpeechSynthesisUtterance(clean);
-    utterance.rate = 1.1;
-    window.speechSynthesis.speak(utterance);
-  }, [voiceEnabled]);
+  const generateImage = async (prompt) => {
+    setLoading(true);
+    try {
+      const { data } = await axios.post(`${API}/imagine`, { prompt });
+      if (data.success) {
+        setImagePreview(data.image);
+        toast.success("Image generated!");
+        fetchStats();
+      } else {
+        toast.error("Couldn't generate image");
+      }
+    } catch (e) {
+      toast.error("Image generation failed");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const toggleVoice = () => {
-    if (!recognitionRef.current) {
-      toast.error("Voice not supported");
-      return;
-    }
+    if (!recognitionRef.current) return toast.error("Voice not supported");
     if (isListening) {
       recognitionRef.current.stop();
     } else {
@@ -208,6 +195,7 @@ function App() {
     setSessionId(genId());
     setMessages([]);
     setSidebarOpen(false);
+    fetchInspiration();
   };
 
   const loadSession = async (id) => {
@@ -217,144 +205,139 @@ function App() {
       setSessionId(id);
       setSidebarOpen(false);
     } catch (e) {
-      toast.error("Failed to load session");
+      toast.error("Failed to load");
     }
   };
 
   const deleteSession = async (id, e) => {
     e.stopPropagation();
     await axios.delete(`${API}/sessions/${id}`);
-    setSessions(sessions.filter(s => s.id !== id));
+    setSessions(s => s.filter(x => x.id !== id));
     if (sessionId === id) newChat();
-    toast.success("Deleted");
   };
 
   const updateName = async (name) => {
     await axios.put(`${API}/profile?name=${encodeURIComponent(name)}`);
-    setProfile(prev => ({ ...prev, name }));
+    setProfile(p => ({ ...p, name }));
     toast.success(`Welcome, ${name}!`);
     setSettingsOpen(false);
   };
 
-  const handleSuggestion = (suggestion) => {
-    setInput(suggestion);
+  const handleSuggestion = (s) => {
+    if (s.toLowerCase().includes("generate") || s.toLowerCase().includes("image")) {
+      const lastMsg = messages[messages.length - 1];
+      if (lastMsg?.content) {
+        const match = lastMsg.content.match(/imagine[:\s]+([^.!?\n]+)/i);
+        if (match) {
+          generateImage(match[1]);
+          return;
+        }
+      }
+    }
+    setInput(s);
     inputRef.current?.focus();
   };
 
-  const copyMessage = (text) => {
-    navigator.clipboard.writeText(text);
+  const copyMsg = (t) => {
+    navigator.clipboard.writeText(t);
     toast.success("Copied!");
   };
 
-  const currentPersonaData = personas.find(p => p.id === currentPersona) || {};
-  const PersonaIcon = personaIcons[currentPersona] || Zap;
-  const unlockedCount = achievements.filter(a => a.unlocked).length;
+  const downloadImage = (base64) => {
+    const link = document.createElement('a');
+    link.href = `data:image/png;base64,${base64}`;
+    link.download = `omni_${Date.now()}.png`;
+    link.click();
+  };
+
+  const currentModeData = modes.find(m => m.id === currentMode) || { name: "OMNI", emoji: "⚡", color: "#6366f1" };
+  const ModeIcon = modeIcons[currentMode] || Zap;
 
   return (
-    <div className={`app ${darkMode ? 'dark' : 'light'}`} data-testid="app">
-      <Toaster position="top-center" theme={darkMode ? "dark" : "light"} />
+    <div className="app" data-testid="app">
+      <Toaster position="top-center" theme="dark" />
       
-      {/* Sidebar Overlay */}
-      {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
+      {sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
       
       {/* Sidebar */}
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} data-testid="sidebar">
-        <div className="sidebar-header">
-          <div className="brand">
-            <Zap className="brand-icon" />
+        <div className="sidebar-head">
+          <div className="logo">
+            <div className="logo-icon"><Zap /></div>
             <span>OMNI</span>
+            <span className="version">v5</span>
           </div>
-          <button className="icon-btn" onClick={() => setSidebarOpen(false)}>
-            <X size={20} />
-          </button>
+          <button className="close-btn" onClick={() => setSidebarOpen(false)}><X size={20} /></button>
         </div>
 
-        {/* User Stats */}
-        <div className="user-stats">
-          <div className="stat">
-            <MessageSquare size={16} />
-            <span>{stats.total_chats || 0}</span>
-          </div>
-          <div className="stat">
-            <Trophy size={16} />
-            <span>{unlockedCount}/{achievements.length}</span>
-          </div>
-          <div className="stat">
-            <TrendingUp size={16} />
-            <span>{stats.streak || 0}🔥</span>
-          </div>
+        {/* Stats Row */}
+        <div className="stats-row">
+          <div className="mini-stat"><MessageSquare size={14} />{stats.total_chats || 0}</div>
+          <div className="mini-stat"><Image size={14} />{stats.images_generated || 0}</div>
+          <div className="mini-stat"><Brain size={14} />{stats.memories || 0}</div>
+          <div className="mini-stat"><Cpu size={14} />{stats.cpu?.toFixed(0) || 0}%</div>
         </div>
 
-        {/* New Chat */}
-        <button className="new-chat-btn" onClick={newChat} data-testid="new-chat">
-          <Plus size={18} />
-          <span>New Chat</span>
+        <button className="new-btn" onClick={newChat} data-testid="new-chat">
+          <Plus size={18} /> New Conversation
         </button>
 
-        {/* Personas */}
-        <div className="section-title">Personas</div>
-        <div className="personas-grid">
-          {personas.map(p => {
-            const Icon = personaIcons[p.id] || Zap;
+        {/* Modes */}
+        <div className="section-label">OMNI Modes</div>
+        <div className="modes-grid">
+          {modes.map(m => {
+            const Icon = modeIcons[m.id] || Zap;
             return (
               <button
-                key={p.id}
-                className={`persona-btn ${currentPersona === p.id ? 'active' : ''}`}
-                onClick={() => setCurrentPersona(p.id)}
-                style={{ '--persona-color': p.color }}
-                data-testid={`persona-${p.id}`}
+                key={m.id}
+                className={`mode-btn ${currentMode === m.id ? 'active' : ''}`}
+                onClick={() => setCurrentMode(m.id)}
+                style={{ '--mode-color': m.color }}
+                title={m.name}
+                data-testid={`mode-${m.id}`}
               >
-                <Icon size={18} />
-                <span>{p.emoji}</span>
+                <Icon size={16} />
+                <span className="mode-emoji">{m.emoji}</span>
               </button>
             );
           })}
         </div>
 
         {/* Sessions */}
-        <div className="section-title">History</div>
-        <div className="sessions-list">
-          {sessions.slice(0, 10).map(s => (
-            <div 
-              key={s.id} 
-              className={`session-item ${sessionId === s.id ? 'active' : ''}`}
-              onClick={() => loadSession(s.id)}
-            >
-              <span className="session-preview">{s.preview || "New chat"}</span>
-              <button className="delete-btn" onClick={(e) => deleteSession(s.id, e)}>
-                <Trash2 size={14} />
-              </button>
+        <div className="section-label">History</div>
+        <div className="sessions">
+          {sessions.slice(0, 12).map(s => (
+            <div key={s.id} className={`session ${sessionId === s.id ? 'active' : ''}`} onClick={() => loadSession(s.id)}>
+              <span className="session-text">{s.preview || "New conversation"}</span>
+              <button className="del-btn" onClick={(e) => deleteSession(s.id, e)}><Trash2 size={12} /></button>
             </div>
           ))}
         </div>
 
-        {/* Bottom Actions */}
-        <div className="sidebar-footer">
-          <button className="footer-btn" onClick={() => setSettingsOpen(true)} data-testid="settings-btn">
-            <Settings size={18} />
-          </button>
-          <button className="footer-btn" onClick={() => setDarkMode(!darkMode)} data-testid="theme-btn">
-            {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-          <button className={`footer-btn ${voiceEnabled ? 'active' : ''}`} onClick={() => setVoiceEnabled(!voiceEnabled)}>
+        {/* Footer */}
+        <div className="sidebar-foot">
+          <button className="foot-btn" onClick={() => setSettingsOpen(true)} data-testid="settings-btn"><Settings size={18} /></button>
+          <button className={`foot-btn ${voiceEnabled ? 'on' : ''}`} onClick={() => setVoiceEnabled(!voiceEnabled)}>
             {voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* Main */}
       <main className="main">
         {/* Header */}
         <header className="header">
-          <button className="icon-btn" onClick={() => setSidebarOpen(true)} data-testid="menu-btn">
+          <button className="menu-btn" onClick={() => setSidebarOpen(true)} data-testid="menu-btn">
             <Menu size={22} />
           </button>
-          <div className="current-persona" style={{ '--persona-color': currentPersonaData.color || '#3B82F6' }}>
-            <PersonaIcon size={18} />
-            <span>{currentPersonaData.name || 'OMNI'}</span>
+          <div className="current-mode" style={{ '--mode-color': currentModeData.color }}>
+            <ModeIcon size={16} />
+            <span>{currentModeData.name}</span>
+            <span className="mode-emoji">{currentModeData.emoji}</span>
           </div>
-          <div className="header-stats">
-            <span className="cpu-stat">CPU {stats.cpu?.toFixed(0) || 0}%</span>
+          <div className="header-right">
+            <span className="stat-badge"><Cpu size={12} /> {stats.cpu?.toFixed(0) || 0}%</span>
+            <span className="stat-badge"><MemoryStick size={12} /> {stats.memory?.toFixed(0) || 0}%</span>
           </div>
         </header>
 
@@ -362,95 +345,111 @@ function App() {
         <div className="messages" data-testid="messages">
           {messages.length === 0 ? (
             <div className="welcome">
-              <div className="welcome-icon">
-                <Zap size={64} />
+              <div className="welcome-orb">
+                <Zap size={48} />
               </div>
               <h1>OMNI</h1>
-              <p className="tagline">Your Ultimate AI Companion</p>
+              <p className="subtitle">I don't just respond. I think.</p>
               
-              {profile.name && <p className="welcome-name">Welcome back, {profile.name}!</p>}
-              
-              {dailyTip.tip && (
-                <div className="daily-tip">
-                  <Lightbulb size={16} />
-                  <span>{dailyTip.tip}</span>
+              {profile.name && <p className="greeting">Hello, {profile.name}.</p>}
+
+              {inspiration.content && (
+                <div className="inspiration" onClick={fetchInspiration}>
+                  <span className="insp-emoji">{inspiration.emoji}</span>
+                  <p>{inspiration.content}</p>
+                  <RefreshCw size={14} className="refresh-icon" />
                 </div>
               )}
 
-              <div className="quick-actions">
-                <button onClick={() => setInput("What can you help me with?")}>
-                  <Sparkles size={16} /> Get Started
+              <div className="quick-btns">
+                <button onClick={() => setInput("Create something amazing for me")}>
+                  <Sparkles size={16} /> Create
                 </button>
-                <button onClick={() => setInput("Search the web for latest tech news")}>
-                  <Search size={16} /> Web Search
+                <button onClick={() => setInput("What's happening in tech today?")}>
+                  <Search size={16} /> Explore
                 </button>
-                <button onClick={() => setInput("Write a Python function to sort a list")}>
-                  <Code size={16} /> Write Code
+                <button onClick={() => setInput("Help me think through a problem")}>
+                  <Brain size={16} /> Think
                 </button>
+                <button onClick={() => setInput("Generate an image of a futuristic city at sunset")}>
+                  <Image size={16} /> Imagine
+                </button>
+              </div>
+
+              <div className="capabilities">
+                <span>💭 Thinks</span>
+                <span>🎨 Creates</span>
+                <span>🖼️ Imagines</span>
+                <span>🔍 Searches</span>
+                <span>💻 Codes</span>
+                <span>🧠 Remembers</span>
               </div>
             </div>
           ) : (
             messages.map((msg, i) => (
-              <div key={msg.id || i} className={`message ${msg.role}`} data-testid={`msg-${i}`}>
-                <div className="message-content">
-                  {msg.content}
+              <div key={msg.id || i} className={`msg ${msg.role}`} data-testid={`msg-${i}`}>
+                {msg.thinking && (
+                  <div className="thinking">
+                    <Brain size={14} />
+                    <span>Thinking: {msg.thinking}</span>
+                  </div>
+                )}
+                <div className="msg-bubble">
+                  <p>{msg.content}</p>
+                  {msg.image && (
+                    <div className="msg-image">
+                      <img src={`data:image/png;base64,${msg.image}`} alt="Generated" />
+                      <button className="download-btn" onClick={() => downloadImage(msg.image)}>
+                        <Download size={14} /> Save
+                      </button>
+                    </div>
+                  )}
                 </div>
                 {msg.role === 'assistant' && (
-                  <div className="message-actions">
-                    <button onClick={() => copyMessage(msg.content)} title="Copy">
-                      <Copy size={14} />
-                    </button>
-                    {msg.suggestions?.length > 0 && (
-                      <div className="suggestions">
-                        {msg.suggestions.map((s, j) => (
-                          <button key={j} onClick={() => handleSuggestion(s)} className="suggestion-btn">
-                            {s} <ChevronRight size={12} />
-                          </button>
-                        ))}
-                      </div>
+                  <div className="msg-footer">
+                    <button onClick={() => copyMsg(msg.content)}><Copy size={12} /></button>
+                    {msg.actions?.length > 0 && (
+                      <span className="actions-badge">{msg.actions.join(', ')}</span>
                     )}
+                  </div>
+                )}
+                {msg.suggestions?.length > 0 && (
+                  <div className="suggestions">
+                    {msg.suggestions.map((s, j) => (
+                      <button key={j} onClick={() => handleSuggestion(s)} className="suggest-btn">
+                        {s} <ChevronRight size={12} />
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
             ))
           )}
           {loading && (
-            <div className="message assistant">
-              <div className="typing">
-                <span></span><span></span><span></span>
-              </div>
+            <div className="msg assistant">
+              <div className="typing"><span></span><span></span><span></span></div>
             </div>
           )}
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Area */}
+        {/* Input */}
         <div className="input-area">
-          <div className="input-container">
+          <div className="input-box">
             <input
               ref={inputRef}
-              type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-              placeholder="Ask OMNI anything..."
+              placeholder="Talk to OMNI..."
               disabled={loading}
               data-testid="chat-input"
             />
-            <button 
-              className={`voice-btn ${isListening ? 'listening' : ''}`} 
-              onClick={toggleVoice}
-              data-testid="voice-btn"
-            >
-              {isListening ? <MicOff size={20} /> : <Mic size={20} />}
+            <button className={`voice-btn ${isListening ? 'on' : ''}`} onClick={toggleVoice} data-testid="voice-btn">
+              {isListening ? <MicOff size={18} /> : <Mic size={18} />}
             </button>
-            <button 
-              className="send-btn" 
-              onClick={sendMessage} 
-              disabled={loading || !input.trim()}
-              data-testid="send-btn"
-            >
-              <Send size={20} />
+            <button className="send-btn" onClick={sendMessage} disabled={loading || !input.trim()} data-testid="send-btn">
+              <Send size={18} />
             </button>
           </div>
         </div>
@@ -458,51 +457,68 @@ function App() {
 
       {/* Settings Panel */}
       <div className={`settings-panel ${settingsOpen ? 'open' : ''}`}>
-        <div className="panel-header">
+        <div className="panel-head">
           <h2>Settings</h2>
-          <button className="icon-btn" onClick={() => setSettingsOpen(false)}>
-            <X size={20} />
-          </button>
+          <button onClick={() => setSettingsOpen(false)}><X size={20} /></button>
         </div>
-        <div className="panel-content">
-          <div className="setting-group">
+        <div className="panel-body">
+          <div className="field">
             <label>Your Name</label>
             <input 
               type="text" 
-              defaultValue={profile.name}
-              placeholder="Enter your name"
+              defaultValue={profile.name} 
+              placeholder="What should I call you?"
               onBlur={(e) => e.target.value && updateName(e.target.value)}
               data-testid="name-input"
             />
           </div>
-
-          <div className="setting-group">
-            <label>Achievements ({unlockedCount}/{achievements.length})</label>
-            <div className="achievements-grid">
-              {achievements.map(a => (
-                <div key={a.id} className={`achievement ${a.unlocked ? 'unlocked' : ''}`} title={a.description}>
-                  <span className="achievement-icon">{a.icon}</span>
-                  <span className="achievement-name">{a.name}</span>
-                </div>
-              ))}
+          <div className="field">
+            <label>Stats</label>
+            <div className="stats-grid">
+              <div className="stat-item">
+                <span className="stat-num">{profile.total_chats}</span>
+                <span className="stat-label">Conversations</span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-num">{profile.images_generated}</span>
+                <span className="stat-label">Images Created</span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-num">{profile.memories?.length || 0}</span>
+                <span className="stat-label">Memories</span>
+              </div>
             </div>
           </div>
-
-          <div className="setting-group">
-            <label>Notes ({notes.length})</label>
-            <div className="notes-list">
-              {notes.slice(0, 5).map((n, i) => (
-                <div key={i} className="note-item">
-                  <StickyNote size={14} />
-                  <span>{n.content?.slice(0, 50) || n.title}</span>
+          <div className="field">
+            <label>OMNI Remembers</label>
+            <div className="memories-list">
+              {profile.memories?.slice(-5).map((m, i) => (
+                <div key={i} className="memory-item">
+                  <Brain size={12} />
+                  <span>{m}</span>
                 </div>
               ))}
-              {notes.length === 0 && <p className="empty">No notes yet. Ask OMNI to save one!</p>}
+              {(!profile.memories || profile.memories.length === 0) && (
+                <p className="empty-text">No memories yet. I'll remember important things about you as we chat.</p>
+              )}
             </div>
           </div>
         </div>
       </div>
-      {settingsOpen && <div className="panel-overlay" onClick={() => setSettingsOpen(false)} />}
+      {settingsOpen && <div className="overlay" onClick={() => setSettingsOpen(false)} />}
+
+      {/* Image Preview Modal */}
+      {imagePreview && (
+        <div className="image-modal" onClick={() => setImagePreview(null)}>
+          <div className="image-modal-content" onClick={e => e.stopPropagation()}>
+            <img src={`data:image/png;base64,${imagePreview}`} alt="Generated" />
+            <div className="image-modal-actions">
+              <button onClick={() => downloadImage(imagePreview)}><Download size={16} /> Download</button>
+              <button onClick={() => setImagePreview(null)}><X size={16} /> Close</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
