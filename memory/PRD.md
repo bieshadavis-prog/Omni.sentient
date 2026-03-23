@@ -1,98 +1,79 @@
-# OMNI AI - Product Requirements Document
+# OMNI AI v4 - Product Requirements Document
 
 ## Overview
-OMNI AI is the most powerful AI assistant web application with comprehensive controls, voice interaction, web search, code execution, image analysis, AI personas, and Android PWA support.
+OMNI AI is the ultimate AI companion - a beautifully designed, feature-rich assistant with personalities, gamification, and powerful capabilities.
 
-## Original Problem Statement
-Build a full-stack web application for OMNI AI with voice recognition, web search, code execution, image analysis, name memory, device hardware monitoring, and AI personas using Gemini 3 Flash. User requested very simplistic design and all possible controls.
+## What's New in v4 - Complete Revamp
 
-## User Personas
-1. **Power Users** - Developers and tech enthusiasts who want full control over AI behavior
-2. **Mobile Users** - Android users who want an installable AI assistant
-3. **Voice Users** - Users who prefer hands-free interaction
+### Core Features
+- **6 AI Personas**: Default (⚡), Genius (🧠), Creative (🎨), Coder (💻), Coach (💪), Zen (🧘)
+- **Gamification System**: 10 achievements to unlock
+- **Notes System**: Save important info with [[NOTE: content]]
+- **Mood Detection**: AI adapts responses based on detected mood
+- **Follow-up Suggestions**: Smart suggestions after each response
+- **Daily Tips**: Random helpful tips on welcome screen
 
-## Core Requirements (Static)
-- AI Chat with Gemini 3 Flash integration
-- Voice input/output (Web Speech API)
-- Web search (DuckDuckGo)
-- Code execution sandbox
-- Image analysis
-- Session management
-- System monitoring
-- Name memory/personalization
+### UI/UX
+- **Sliding Sidebar**: Smooth animations, persona grid, session history
+- **Sliding Settings Panel**: Slides in from right with achievements & notes
+- **Dark/Light Theme**: Toggle between themes
+- **Modern Design**: Space Grotesk font, purple accent, clean layout
 
-## What's Been Implemented ✅
+### Technical
+- **Real-time Stats**: CPU usage displayed in header
+- **Streak Tracking**: Daily chat streak counter
+- **Voice I/O**: Speech recognition and text-to-speech
+- **Web Search**: DuckDuckGo integration
+- **Code Execution**: Python sandbox
 
-### v3.0 - Ultimate Controls Update (Jan 31, 2026)
-**New Features:**
-- **User Profile & Name Memory**: OMNI remembers your name and personalizes responses
-- **8 AI Personas**: Professional, Creative, Technical, Friendly, Concise, Mentor, Analyst, Charismatic
-- **Image Analysis**: Upload images for AI analysis
-- **Enhanced Hardware Monitor**: CPU (cores, frequency), Memory (used/available/total), Disk, Network, Uptime, Battery, Platform
-- **Sliding Sidebar**: Smooth slide-in/out animation with cubic-bezier easing
+## Achievements System
+1. 🎉 First Contact - Send first message
+2. 🦉 Night Owl - Chat after midnight
+3. 🐦 Early Bird - Chat before 6 AM
+4. 💻 Code Master - Execute 10 code snippets
+5. 🔍 Curious Mind - Ask 50 questions
+6. 🎭 Polyglot - Use 3 different personas
+7. 📝 Note Taker - Save 5 notes
+8. 🔥 On Fire - 3 day chat streak
+9. ⚡ Unstoppable - 7 day chat streak
+10. 🚀 Power User - Send 100 messages
 
-**Backend Endpoints:**
-- /api/profile - GET/PUT user profile
-- /api/profile/set-name - Quick name setter
-- /api/personas - List 8 personas
-- /api/analyze-image - Image analysis
-- Enhanced /api/system-stats with cpu_count, cpu_freq, memory_available, battery, platform
+## Personas
+| ID | Name | Emoji | Color | Behavior |
+|---|---|---|---|---|
+| default | OMNI | ⚡ | Blue | Helpful, witty |
+| genius | Genius | 🧠 | Purple | Deep analytical |
+| creative | Creative | 🎨 | Pink | Imaginative |
+| coder | Coder | 💻 | Green | Technical |
+| coach | Coach | 💪 | Orange | Motivating |
+| zen | Zen | 🧘 | Cyan | Calm, mindful |
 
-**Frontend:**
-- Profile modal for name input (auto-prompts new users)
-- User card in sidebar showing name and message count
-- Persona selector modal with 8 options
-- Hardware modal with detailed system info
-- Image upload button in command bar
-- Sliding sidebar animation
+## API Endpoints
+- `GET /api/` - Health check
+- `POST /api/chat` - Send message with persona
+- `GET /api/personas` - List all personas
+- `GET/PUT /api/profile` - User profile
+- `GET /api/achievements` - List achievements
+- `GET/POST/DELETE /api/notes` - Notes CRUD
+- `GET /api/sessions` - Session history
+- `GET /api/stats` - System & usage stats
+- `GET /api/daily-tip` - Random tip
+- `POST /api/search` - Web search
+- `POST /api/execute` - Run Python code
 
-### v2.0 - Full Controls Update
-- Settings: Temperature, Max Tokens, System Prompt
-- Voice: Speed, Pitch, Language (10 options)
-- Display: Timestamps, Token count, Compact mode
-- Model Selector: 6 AI models
-- Quick Actions: 12 presets
-- Keyboard Shortcuts
-- Session Export/Import
-- Android PWA
+## Tech Stack
+- **Frontend**: React, Lucide icons, Sonner toasts
+- **Backend**: FastAPI, MongoDB, emergentintegrations
+- **AI**: Gemini 3 Flash via Emergent LLM Key
 
-### v1.0 - MVP
-- Basic chat with Gemini 3 Flash
-- Voice input/output
-- Web search
-- Code execution
-- Dark minimal UI
+## Testing Results
+- Backend: 100% (17/17 endpoints)
+- Frontend: 100% (all features working)
+- AI Integration: ✅ Working
 
-## Prioritized Backlog
-
-### P0 - Critical
-- None - All critical features implemented
-
-### P1 - High Priority
-- Custom user-defined quick actions
-- Chat sharing via URL
-- Multi-language UI
-
-### P2 - Medium Priority
-- Code syntax highlighting
-- Voice wake word
-- Offline mode
-
-## Technical Architecture
-```
-Frontend (React + PWA)
-├── App.js - Main component with modals
-├── App.css - Dark theme with animations
-└── manifest.json - PWA config
-
-Backend (FastAPI)
-├── server.py - All API endpoints
-├── PERSONAS dict - 8 AI personality configs
-└── MongoDB - Messages/Settings/Profile
-```
-
-## Next Tasks
-1. Add custom quick actions
-2. Implement chat sharing
-3. Add code syntax highlighting
-
+## Future Enhancements
+- [ ] Custom personas
+- [ ] Voice wake word
+- [ ] Browser extension
+- [ ] Mobile app
+- [ ] Chat sharing
