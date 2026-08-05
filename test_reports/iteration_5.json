@@ -1,0 +1,94 @@
+{
+  "summary": "Tested OMNI v5 backend + frontend on public URL. Core APIs mostly pass, but profile memory persistence is broken and chat reliability regressed due LLM budget exhaustion causing /api/chat 500 from UI.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "/api/profile",
+        "issue": "PUT name update does not preserve memory insertion (expected memory like 'User's name is <name>' missing after PUT+GET).",
+        "priority": "HIGH"
+      },
+      {
+        "endpoint": "/api/chat",
+        "issue": "Intermittent/now reproducible 500 with detail: 'Budget has been exceeded' (litellm BadRequestError). Breaks end-to-end chat send flow.",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "/api/search",
+        "issue": "Observed one flaky empty-result response during first run; passed on retry."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Chat composer/send flow",
+        "issue": "User message renders but assistant response fails to render when backend returns /api/chat 500.",
+        "selector": "[data-testid='chat-input'], [data-testid='send-btn']",
+        "priority": "CRITICAL"
+      },
+      {
+        "component": "Session history delete control",
+        "issue": "Delete button interaction not verifiable/reliable in UI run (session count unchanged; no matching DELETE log from UI attempts).",
+        "selector": ".session .del-btn",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Chat send button end-to-end",
+        "issue": "POST /api/chat fails with 500 due exceeded LLM budget, causing broken assistant reply rendering.",
+        "affected_selectors": [
+          "[data-testid='chat-input']",
+          "[data-testid='send-btn']",
+          "[data-testid='messages']"
+        ]
+      },
+      {
+        "flow": "Data-testid coverage for interactive controls",
+        "issue": "19 interactive elements missing data-testid (e.g., close-btn, del-btn, quick action buttons, footer voice toggle).",
+        "affected_selectors": [
+          ".close-btn",
+          ".del-btn",
+          ".quick-btns button",
+          ".foot-btn"
+        ]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/conftest.py",
+    "/app/backend/tests/test_omni_v5_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Fix profile memory persistence regression in /api/profile update path (memory write currently lost).",
+    "Add resilient handling for LLM quota/budget exhaustion in /api/chat (fallback response + non-500 UX).",
+    "Add missing unique kebab-case data-testid attributes to all interactive controls.",
+    "Verify session delete button wiring in UI with dedicated data-testid and post-delete refresh/assertion.",
+    "Re-run full backend+frontend regression after LLM budget reset/increase."
+  ],
+  "critical_code_review_comments": [
+    "update_profile() calls add_memory() then save_user_profile(profile) with stale profile object, which overwrites newly added memory.",
+    "Direct subprocess execution in /api/execute remains high-risk and not sandboxed for production hardening.",
+    "duckduckgo_search package emits deprecation warning (renamed to ddgs); future reliability risk.",
+    "Chat endpoint returns raw exception detail to clients; this leaks provider/internal error details."
+  ],
+  "updated_files": [
+    "/app/backend/tests/conftest.py",
+    "/app/backend/tests/test_omni_v5_api.py",
+    "/app/test_reports/iteration_5.json"
+  ],
+  "success_rate": {
+    "backend": "92% (11/12 pytest passing)",
+    "frontend": "68% (core shell/settings/mode/mobile/sidebar/quick-actions pass; chat integration currently blocked by /api/chat 500)"
+  },
+  "seed_data_creation": "Created test profile names (QA_*), test sessions (qa_v5_*), and chat messages via public APIs.",
+  "test_credentials": "MISSING: /app/memory/test_credentials.md not found.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Public URL and most endpoints are reachable. Re-run /api/chat first after budget fix, then re-run UI chat/send/session-delete and image preview/download checks. Keep using /app/backend/tests/test_omni_v5_api.py as regression baseline.",
+  "rca of the issue": "RCA1 (/api/profile memory): update_profile mutates local profile, calls add_memory() (which saves separate profile state), then save_user_profile(profile) writes stale profile back and drops new memory. Repro: PUT /api/profile?name=QA_MEM_x then GET /api/profile => name updates but memories unchanged. Mitigation: re-fetch profile after add_memory or append memory directly to same profile object before single save. RCA2 (/api/chat 500): backend logs show litellm BadRequestError with 'Budget has been exceeded'. Repro: POST /api/chat with basic payload now returns 500 + budget error detail. Mitigation: handle quota errors gracefully (503/429 with user-safe message), add quota monitoring and fallback model/response path."
+}
