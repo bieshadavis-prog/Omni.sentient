@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 
 class OMNIv5SentientAPITester:
-    def __init__(self, base_url="https://omnilisten-1.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://omni-autonomous-ai.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0
