@@ -1,0 +1,9 @@
+{
+  "owner_contact": {
+    "phone_e164": "+13522131264",
+    "purpose": "Owner contact supplied by the user",
+    "sms_enabled": false,
+    "calls_enabled": false
+  },
+  "access": "Server-side configuration only. Do not expose through public endpoints or include in shared-model prompts."
+}

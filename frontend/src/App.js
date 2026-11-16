@@ -27,6 +27,9 @@ function App() {
   const [isListening, setIsListening] = useState(false);
   const [sessions, setSessions] = useState([]);
   const currentMode = "default";
+  const [researchEnabled, setResearchEnabled] = useState(false);
+  const [specialist, setSpecialist] = useState("selene");
+  const [dailyLesson, setDailyLesson] = useState(null);
   const [profile, setProfile] = useState({ name: "", total_chats: 0, images_generated: 0, memories: [] });
   const [stats, setStats] = useState({});
   const [inspiration, setInspiration] = useState({});
@@ -44,6 +47,7 @@ function App() {
     fetchSessions();
     fetchStats();
     fetchInspiration();
+    fetchDailyLesson();
     const interval = setInterval(fetchStats, 15000);
     const stopAudio = () => {
       recognitionRef.current?.abort();
@@ -117,6 +121,17 @@ function App() {
     } catch (e) { console.error(e); }
   };
 
+  const fetchDailyLesson = async () => {
+    const now = new Date();
+    const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+    try {
+      const { data } = await axios.get(`${API}/daily-lesson`, { params: { day } });
+      setDailyLesson(data);
+    } catch (e) {
+      setDailyLesson(null);
+    }
+  };
+
   const speak = useCallback((text) => {
     if (!voiceEnabledRef.current || document.hidden || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
@@ -140,7 +155,9 @@ function App() {
       const { data } = await axios.post(`${API}/chat`, {
         session_id: sessionId,
         message: msg,
-        mode: currentMode
+        mode: currentMode,
+        research: researchEnabled,
+        specialist
       });
       
       const assistantMsg = { 
@@ -151,7 +168,9 @@ function App() {
         mode: data.mode,
         image: data.image,
         thinking: data.thinking,
-        actions: data.actions_taken
+        actions: data.actions_taken,
+        sources: data.sources,
+        research_status: data.research_status
       };
       
       setMessages(prev => [...prev, assistantMsg]);
@@ -295,7 +314,14 @@ function App() {
         {/* One core personality */}
         <div className="section-label">Your companion</div>
         <p data-testid="selene-identity">🌙 Selene</p>
-        <p className="empty-text">Strong, thoughtful, and here at your pace.</p>
+        <p className="empty-text">Finance, learning, and thoughtful support.</p>
+        <label htmlFor="specialist">Who helps with this task?</label>
+        <select id="specialist" data-testid="specialist-select" value={specialist} onChange={e => setSpecialist(e.target.value)}>
+          <option value="selene">Selene — Finance and tutoring</option>
+          <option value="atlas">Atlas — Systems and power planning</option>
+          <option value="iris">Iris — Creative and image support</option>
+        </select>
+        <p className="empty-text">Specialist profiles share one AI model.</p>
 
         {/* Sessions */}
         <div className="section-label">History</div>
@@ -360,15 +386,23 @@ function App() {
                 </div>
               )}
 
+              {dailyLesson && (
+                <section data-testid="daily-lesson">
+                  <h2>Today's learning: {dailyLesson.title}</h2>
+                  <p>{dailyLesson.prompt}</p>
+                  <button onClick={() => { setInput(dailyLesson.prompt); setSpecialist("selene"); }}>Explore this lesson</button>
+                  <p className="empty-text">A daily exercise when you visit, not an automatic notification.</p>
+                </section>
+              )}
               <div className="quick-btns">
-                <button onClick={() => setInput("Create something amazing for me")}>
-                  <Sparkles size={16} /> Create
+                <button onClick={() => setInput("Help me organize my monthly budget. Ask what you need first.")}>
+                  <Sparkles size={16} /> Budget
                 </button>
-                <button onClick={() => setInput("What's happening in tech today?")}>
-                  <Search size={16} /> Explore
+                <button onClick={() => { setInput("Help me research the stock market using dated primary sources. Explain what you cannot verify."); setResearchEnabled(true); }}>
+                  <Search size={16} /> Markets
                 </button>
-                <button onClick={() => setInput("Help me think through a problem")}>
-                  <Brain size={16} /> Think
+                <button onClick={() => setInput("Teach me one financial concept step by step, then ask a practice question.")}>
+                  <Brain size={16} /> Learn
                 </button>
                 <button onClick={() => setInput("Generate an image of a futuristic city at sunset")}>
                   <Image size={16} /> Imagine
@@ -412,6 +446,19 @@ function App() {
                     )}
                   </div>
                 )}
+                {msg.research_status && msg.research_status !== "not_requested" && (
+                  <div data-testid={`research-status-${i}`}>
+                    <p>{msg.research_status === "excerpts_only" ? "Search excerpts retrieved — full sources and claims are not independently verified. No live price feed." : "Research could not supply sources. Current facts remain unverified."}</p>
+                    {msg.sources?.map(source => (
+                      /^https?:\/\//i.test(source.url) && (
+                        <p key={source.id}>
+                          <a href={source.url} target="_blank" rel="noopener noreferrer">[{source.id}] {source.title}</a>
+                          <small> Retrieved {source.retrieved_at}</small>
+                        </p>
+                      )
+                    ))}
+                  </div>
+                )}
                 {msg.suggestions?.length > 0 && (
                   <div className="suggestions">
                     {msg.suggestions.map((s, j) => (
@@ -434,6 +481,11 @@ function App() {
 
         {/* Input */}
         <div className="input-area">
+          <label>
+            <input type="checkbox" checked={researchEnabled} onChange={e => setResearchEnabled(e.target.checked)} data-testid="research-toggle" />
+            Search the web for this question
+          </label>
+          {researchEnabled && <p className="empty-text">Your question is sent to web search. Leave out account numbers, balances linked to your identity, and private documents.</p>}
           <p role="status" data-testid="microphone-status">
             {isListening ? "Microphone on — tap to stop" : "Microphone off — tap to dictate"}
           </p>
