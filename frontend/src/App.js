@@ -4,27 +4,16 @@ import axios from "axios";
 import { Toaster, toast } from "sonner";
 import { 
   Send, Mic, MicOff, Menu, X, Plus, Trash2, 
-  Settings, User, Zap, Volume2, VolumeX, 
-  Brain, Palette, Code, Eye, Sparkles, Skull,
-  Compass, Bird, Image, Search, Copy, Download,
-  ChevronRight, Lightbulb, MessageSquare, Cpu,
-  MemoryStick, RefreshCw, Clock
+  Settings, Zap, Volume2, VolumeX,
+  Brain, Sparkles, Image, Search, Copy, Download,
+  ChevronRight, MessageSquare, Cpu,
+  MemoryStick, RefreshCw
 } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const genId = () => `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-// Mode icons
-const modeIcons = {
-  default: Zap,
-  genius: Brain,
-  creative: Palette,
-  architect: Compass,
-  visionary: Eye,
-  philosopher: Bird,
-  hacker: Skull,
-  muse: Sparkles
-};
+// Selene is one consistent personality.
 
 function App() {
   // State
@@ -34,11 +23,10 @@ function App() {
   const [sessionId, setSessionId] = useState(genId());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [sessions, setSessions] = useState([]);
-  const [modes, setModes] = useState([]);
-  const [currentMode, setCurrentMode] = useState("default");
+  const currentMode = "default";
   const [profile, setProfile] = useState({ name: "", total_chats: 0, images_generated: 0, memories: [] });
   const [stats, setStats] = useState({});
   const [inspiration, setInspiration] = useState({});
@@ -47,17 +35,38 @@ function App() {
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const recognitionRef = useRef(null);
+  const voiceEnabledRef = useRef(false);
+  voiceEnabledRef.current = voiceEnabled;
 
   // Initialize
   useEffect(() => {
-    fetchModes();
     fetchProfile();
     fetchSessions();
     fetchStats();
     fetchInspiration();
-    initSpeech();
     const interval = setInterval(fetchStats, 15000);
-    return () => clearInterval(interval);
+    const stopAudio = () => {
+      recognitionRef.current?.abort();
+      window.speechSynthesis?.cancel();
+      setIsListening(false);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) stopAudio();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", stopAudio);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", stopAudio);
+      if (recognitionRef.current) {
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.onend = null;
+        recognitionRef.current.abort();
+      }
+      window.speechSynthesis?.cancel();
+    };
   }, []);
 
   useEffect(() => {
@@ -65,10 +74,11 @@ function App() {
   }, [messages]);
 
   const initSpeech = () => {
-    if ('webkitSpeechRecognition' in window) {
-      const SR = window.webkitSpeechRecognition;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
       recognitionRef.current = new SR();
       recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
       recognitionRef.current.onresult = (e) => {
         setInput(e.results[0][0].transcript);
         setIsListening(false);
@@ -78,12 +88,6 @@ function App() {
     }
   };
 
-  const fetchModes = async () => {
-    try {
-      const { data } = await axios.get(`${API}/modes`);
-      setModes(data);
-    } catch (e) { console.error(e); }
-  };
 
   const fetchProfile = async () => {
     try {
@@ -114,14 +118,14 @@ function App() {
   };
 
   const speak = useCallback((text) => {
-    if (!voiceEnabled || !window.speechSynthesis) return;
+    if (!voiceEnabledRef.current || document.hidden || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     const clean = text.replace(/```[\s\S]*?```/g, '').replace(/\*\*/g, '').replace(/\[\[.*?\]\]/g, '').slice(0, 400);
     const utterance = new SpeechSynthesisUtterance(clean);
     utterance.rate = 1.05;
     utterance.pitch = 1;
     window.speechSynthesis.speak(utterance);
-  }, [voiceEnabled]);
+  }, []);
 
   const sendMessage = async () => {
     if (!input.trim() || loading) return;
@@ -151,12 +155,12 @@ function App() {
       };
       
       setMessages(prev => [...prev, assistantMsg]);
-      if (voiceEnabled) speak(data.content);
+      speak(data.content);
       fetchSessions();
       fetchStats();
       fetchProfile();
     } catch (e) {
-      toast.error("OMNI encountered an error");
+      toast.error("Selene encountered an error");
       console.error(e);
     } finally {
       setLoading(false);
@@ -182,12 +186,18 @@ function App() {
   };
 
   const toggleVoice = () => {
+    if (!recognitionRef.current) initSpeech();
     if (!recognitionRef.current) return toast.error("Voice not supported");
     if (isListening) {
       recognitionRef.current.stop();
     } else {
-      recognitionRef.current.start();
-      setIsListening(true);
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch (e) {
+        setIsListening(false);
+        toast.error("Microphone could not start. Please try again.");
+      }
     }
   };
 
@@ -250,8 +260,8 @@ function App() {
     link.click();
   };
 
-  const currentModeData = modes.find(m => m.id === currentMode) || { name: "OMNI", emoji: "⚡", color: "#6366f1" };
-  const ModeIcon = modeIcons[currentMode] || Zap;
+  const currentModeData = { name: "Selene", emoji: "🌙", color: "#6366f1" };
+  const ModeIcon = Sparkles;
 
   return (
     <div className="app" data-testid="app">
@@ -264,7 +274,7 @@ function App() {
         <div className="sidebar-head">
           <div className="logo">
             <div className="logo-icon"><Zap /></div>
-            <span>OMNI</span>
+            <span>Selene</span>
             <span className="version">v5</span>
           </div>
           <button className="close-btn" onClick={() => setSidebarOpen(false)}><X size={20} /></button>
@@ -282,26 +292,10 @@ function App() {
           <Plus size={18} /> New Conversation
         </button>
 
-        {/* Modes */}
-        <div className="section-label">OMNI Modes</div>
-        <div className="modes-grid">
-          {modes.map(m => {
-            const Icon = modeIcons[m.id] || Zap;
-            return (
-              <button
-                key={m.id}
-                className={`mode-btn ${currentMode === m.id ? 'active' : ''}`}
-                onClick={() => setCurrentMode(m.id)}
-                style={{ '--mode-color': m.color }}
-                title={m.name}
-                data-testid={`mode-${m.id}`}
-              >
-                <Icon size={16} />
-                <span className="mode-emoji">{m.emoji}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* One core personality */}
+        <div className="section-label">Your companion</div>
+        <p data-testid="selene-identity">🌙 Selene</p>
+        <p className="empty-text">Strong, thoughtful, and here at your pace.</p>
 
         {/* Sessions */}
         <div className="section-label">History</div>
@@ -317,7 +311,12 @@ function App() {
         {/* Footer */}
         <div className="sidebar-foot">
           <button className="foot-btn" onClick={() => setSettingsOpen(true)} data-testid="settings-btn"><Settings size={18} /></button>
-          <button className={`foot-btn ${voiceEnabled ? 'on' : ''}`} onClick={() => setVoiceEnabled(!voiceEnabled)}>
+          <button className={`foot-btn ${voiceEnabled ? 'on' : ''}`} aria-label={voiceEnabled ? "Turn spoken replies off" : "Turn spoken replies on"}
+            aria-pressed={voiceEnabled}
+            onClick={() => {
+              if (voiceEnabled) window.speechSynthesis?.cancel();
+              setVoiceEnabled(!voiceEnabled);
+            }}>
             {voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
         </div>
@@ -348,8 +347,8 @@ function App() {
               <div className="welcome-orb">
                 <Zap size={48} />
               </div>
-              <h1>OMNI</h1>
-              <p className="subtitle">I don't just respond. I think.</p>
+              <h1>Selene</h1>
+              <p className="subtitle">One companion. Space to think.</p>
               
               {profile.name && <p className="greeting">Hello, {profile.name}.</p>}
 
@@ -435,17 +434,20 @@ function App() {
 
         {/* Input */}
         <div className="input-area">
+          <p role="status" data-testid="microphone-status">
+            {isListening ? "Microphone on — tap to stop" : "Microphone off — tap to dictate"}
+          </p>
           <div className="input-box">
             <input
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-              placeholder="Talk to OMNI..."
+              placeholder="Talk to Selene..."
               disabled={loading}
               data-testid="chat-input"
             />
-            <button className={`voice-btn ${isListening ? 'on' : ''}`} onClick={toggleVoice} data-testid="voice-btn">
+            <button className={`voice-btn ${isListening ? 'on' : ''}`} onClick={toggleVoice} aria-label={isListening ? "Stop microphone" : "Start microphone"} aria-pressed={isListening} data-testid="voice-btn">
               {isListening ? <MicOff size={18} /> : <Mic size={18} />}
             </button>
             <button className="send-btn" onClick={sendMessage} disabled={loading || !input.trim()} data-testid="send-btn">
@@ -473,6 +475,11 @@ function App() {
             />
           </div>
           <div className="field">
+            <label>Selene's optional avatar</label>
+            <p>Light-brown skin, curly dark-blue hair, and a strong build.</p>
+            <p>No camera or background listening. Tap the microphone to dictate; spoken replies are off until you enable them.</p>
+          </div>
+          <div className="field">
             <label>Stats</label>
             <div className="stats-grid">
               <div className="stat-item">
@@ -490,7 +497,7 @@ function App() {
             </div>
           </div>
           <div className="field">
-            <label>OMNI Remembers</label>
+            <label>Selene Remembers</label>
             <div className="memories-list">
               {profile.memories?.slice(-5).map((m, i) => (
                 <div key={i} className="memory-item">

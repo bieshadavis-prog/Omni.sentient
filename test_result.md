@@ -101,3 +101,47 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Unify Omni as Selene, with an optional light-brown-skinned avatar, curly dark-blue hair, a strong build, and user-initiated voice."
+backend:
+  - task: "One Selene personality including legacy mode requests"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - agent: "main"
+        working: "NA"
+        comment: "Single personality prompt and mode; legacy chat modes normalize to default. Avatar is a description, not a rendered body. Runtime unavailable; not executed."
+frontend:
+  - task: "Selene identity and explicit voice controls"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - agent: "main"
+        working: "NA"
+        comment: "Removed mode picker; speech output defaults off. Recognition initializes on microphone click, is noncontinuous, and aborts on hide/unmount. Added microphone state and avatar description."
+metadata:
+  created_by: "main_agent"
+  version: "1.1"
+  test_sequence: 0
+  run_ui: false
+test_plan:
+  current_focus:
+    - "Run updated backend API tests in an isolated test environment"
+    - "Verify legacy modes return Selene/default"
+    - "Verify microphone permission only on click, stop/end, tab hide, and unmount"
+    - "Verify spoken replies remain off until enabled, including delayed responses"
+    - "Check responsive layout and optional avatar description"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+agent_communication:
+  - agent: "main"
+    message: "2026-11-16: Prepared Selene changes. No usable execution environment, so build, pytest, and browser checks remain unrun. Prior memory persistence and provider budget problems are not resolved by this personality change."

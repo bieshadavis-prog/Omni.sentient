@@ -15,13 +15,14 @@ def test_health_version_payload(http, api_url):
     assert len(data["capabilities"]) >= 6
 
 
-def test_modes_returns_eight_v5_modes(http, api_url):
+def test_modes_returns_one_selene_identity(http, api_url):
     response = http.get(f"{api_url}/modes", timeout=30)
     assert response.status_code == 200
     data = response.json()
-    expected = {"default", "genius", "creative", "architect", "visionary", "philosopher", "hacker", "muse"}
+    expected = {"default"}
     got = {item["id"] for item in data}
-    assert len(data) == 8
+    assert len(data) == 1
+    assert data[0]["name"] == "Selene"
     assert got == expected
     assert all(set(["id", "name", "emoji", "color"]).issubset(item.keys()) for item in data)
 
@@ -36,7 +37,7 @@ def test_profile_put_and_get_persists_name_and_memory(http, api_url):
     assert put_resp.status_code == 200
     put_data = put_resp.json()
     assert put_data["name"] == unique_name
-    assert put_data["favorite_mode"] == "genius"
+    assert put_data["favorite_mode"] == "default"
 
     get_resp = http.get(f"{api_url}/profile", timeout=30)
     assert get_resp.status_code == 200
@@ -109,6 +110,7 @@ def test_multi_turn_same_session_context_persists(http, api_url, test_session_id
     )
     assert second.status_code == 200
     second_data = second.json()
+    assert second_data["mode"] == "default"  # Legacy modes use Selene too.
     assert isinstance(second_data.get("content"), str) and len(second_data["content"]) > 0
 
     msg_resp = http.get(f"{api_url}/sessions/{test_session_id}/messages", timeout=30)
