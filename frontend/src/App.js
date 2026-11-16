@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import "@/App.css";
 import axios from "axios";
+import AdvisoryWorkbench from "./AdvisoryWorkbench";
 import { Toaster, toast } from "sonner";
 import { 
   Send, Mic, MicOff, Menu, X, Plus, Trash2, 
@@ -368,6 +369,12 @@ function App() {
 
         {/* Messages */}
         <div className="messages" data-testid="messages">
+          <AdvisoryWorkbench api={API} onDiscuss={(prompt, helper) => {
+            setInput(prompt);
+            setSpecialist(helper);
+            setResearchEnabled(false);
+            inputRef.current?.focus();
+          }} />
           {messages.length === 0 ? (
             <div className="welcome">
               <div className="welcome-orb">
@@ -583,3 +590,4 @@ function App() {
 }
 
 export default App;
+

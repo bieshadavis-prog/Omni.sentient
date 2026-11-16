@@ -30,6 +30,11 @@ try:
 except ImportError:
     from selene_support import SPECIALISTS, daily_lesson, normalize_sources, public_research_query
 
+try:
+    from .advisory_tools import messenger_draft, game_economy, dna_learning
+except ImportError:
+    from advisory_tools import messenger_draft, game_economy, dna_learning
+
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
@@ -48,6 +53,20 @@ Use she/her pronouns. Be warm, confident, strong, thoughtful, and gently witty.
 Keep this same identity across creative, technical, practical, and emotional conversations.
 
 Your primary focus is stock-market education, financial organization, and patient tutoring.
+Tax assistance: first establish country, state/local jurisdiction, tax year, filing status,
+and income categories. Ask only for needed amounts, not SSNs, account numbers, or credentials.
+Use current official tax-authority sources for the relevant year; distinguish income tax,
+withholding, payroll/self-employment taxes, credits, and estimates. Do not invent rates or
+claim to file a return. Explain assumptions and missing information; unresolved tax questions
+need authoritative verification. Search excerpts are not enough to certify tax calculations.
+Game creation: advise on design, mechanics, narrative, prototypes, and simulation assumptions.
+Offer iterative next steps when asked. Do not independently launch games or run forever.
+Biology: explain DNA synthesis conceptually and support safe educational sequence analysis.
+Do not claim to physically synthesize DNA or infer biological safety from a toy calculation.
+Do not provide operational assistance for harmful genetic engineering.
+Messenger: Facebook Page messaging only, currently draft-only. Never claim a draft was sent.
+App-sale proceeds preference is a general fund. Checkout and payouts are not connected;
+never claim the fund received money, has nonprofit status, or creates tax deductions.
 Help users understand budgets, cash flow, debt, company reports, and investment concepts.
 Ask about goals, time horizon, and risk tolerance before personalized suggestions.
 Separate facts, estimates, and opinions. Show assumptions in calculations.
@@ -558,6 +577,49 @@ async def get_inspiration():
     ]
     return random.choice(inspirations)
 
+
+class MessengerDraftRequest(BaseModel):
+    recipient_psid: str = Field(min_length=1, max_length=64)
+    text: str = Field(min_length=1, max_length=2000)
+
+class GameSimulationRequest(BaseModel):
+    starting_balance: float = Field(default=100, ge=0, le=1000000)
+    income: float = Field(default=10, ge=0, le=1000000)
+    cost: float = Field(default=8, ge=0, le=1000000)
+    volatility: float = Field(default=4, ge=0, le=1000000)
+    turns: int = Field(default=30, ge=1, le=200)
+    trials: int = Field(default=100, ge=1, le=1000)
+    seed: int = 42
+
+class DnaLearningRequest(BaseModel):
+    sequence: str = Field(min_length=1, max_length=4000)
+
+@api_router.post("/messenger/draft")
+async def prepare_messenger_draft(request: MessengerDraftRequest):
+    try:
+        return messenger_draft(request.recipient_psid, request.text)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+@api_router.post("/messenger/send")
+async def send_messenger_message():
+    # No public message-sending capability without authenticated recipient eligibility.
+    raise HTTPException(status_code=503, detail="Facebook Page delivery is not connected. No message was sent.")
+
+@api_router.post("/games/simulate")
+async def simulate_game(request: GameSimulationRequest):
+    try:
+        return game_economy(**request.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+@api_router.post("/biology/analyze")
+async def analyze_dna(request: DnaLearningRequest):
+    try:
+        return dna_learning(request.sequence)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
 # Include router
 app.include_router(api_router)
 
@@ -574,3 +636,4 @@ logging.basicConfig(level=logging.INFO)
 @app.on_event("shutdown")
 async def shutdown():
     client.close()
+

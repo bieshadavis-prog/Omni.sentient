@@ -151,3 +151,6 @@ agent_communication:
     message: "2026-11-16: Prepared Selene changes. No usable execution environment, so build, pytest, and browser checks remain unrun. Prior memory persistence and provider budget problems are not resolved by this personality change."
   - agent: "main"
     message: "2026-11-16 finance extension: Added educational daily exercises, source-excerpt research (NOT full fact checking), shared-model specialist profiles, private owner-contact configuration, and docs/selene-platform-plan.md. Disabled unrestricted code execution. Added/updated tests but execution environment remains unavailable. No runtime/browser/build results, deployment, market feed, device connection, or notifications are claimed."
+
+  - agent: "main"
+    message: "2026-11-16 advisory extension: Execution environment became available. Added Facebook Messenger draft-only flow (send blocked), tax intake, bounded game simulation, DNA composition learning, and general-fund sales preference. Seven helper unit tests, four isolated route tests, and three existing Selene helper checks passed. Python compile, JSX parse, and isolated workbench bundle passed. Chromium could not launch due socket restrictions; full app/browser/live integrations remain untested. No messages, payouts, tax returns, game deployments, or lab operations were performed."

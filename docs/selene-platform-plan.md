@@ -40,3 +40,20 @@ References consulted 2026-11-16:
 - University of Maryland Extension, Working on Solar Design and System Sizing: https://extension.umd.edu/resource/working-solar-design-and-system-sizing-fs-2023-0655
 
 Open choices: confirm Atlas/Iris names and roles, select physical devices and robot purpose, measure loads, choose hosting/data providers and budget, and decide the owner's notification schedule.
+
+
+## Messenger, tax, game, biology, and sales extension (2026-11-16)
+- User selected Facebook Messenger and the general fund as the default proceeds destination.
+- Messenger draft endpoint validates a Page-scoped recipient ID and message; it never sends or persists a draft. `/api/messenger/send` returns 503 even if a client submits confirmation. Actual delivery requires a Meta app, Facebook Page access, `pages_messaging`, authenticated owner controls, verified recipient eligibility, explicit confirmation, delivery/error tracking, and rate limits. No credentials or messaging account are connected. A phone number alone cannot resolve a Messenger recipient.
+- `backend/sales_policy.json` records `general_fund`; checkout and payouts are disabled. The fund's legal owner, payment processor/account, refund policy, and tax handling remain to be defined. No funds moved, nonprofit status, or tax deductibility are implied.
+- Tax intake collects jurisdiction, year, filing status, and a question, then prepares it in chat without automatic submission or web search. The prompt requires official year-specific sources and missing information. This is advisory planning, not verified liability calculation or return filing. IRS withholding estimation has eligibility and scope limits; see its FAQ before use.
+- A bounded game-resource simulation explores hypothetical income variation and resource depletion using a reproducible seed. It is a toy model, not a game engine or a real investment forecast. Results can be discussed with Iris, with the user controlling each iteration.
+- DNA learning calculates base counts and GC composition for short educational inputs. A separate chat prompt explains synthesis conceptually. No DNA is synthesized, ordered, optimized, or sent to a lab, and composition does not establish function or safety.
+- The React advisory workspace exposes these flows and honest connection/status labels. It does not run autonomous messaging, game creation, or lab operations.
+
+Integration references checked 2026-11-16:
+- Meta Page Messages: https://developers.facebook.com/docs/graph-api/reference/page/messages
+- Meta's Messenger Platform collection (permissions/window prerequisites): https://www.postman.com/meta/messenger-platform-api/documentation/iyp204x/messenger-platform-api
+- IRS withholding estimator FAQ: https://www.irs.gov/individuals/tax-withholding-estimator-faqs
+
+Validation for this extension: 7 advisory helper unit tests and 4 isolated HTTP route tests passed; the 3 pre-existing Selene helper checks also passed. Python compilation and JSX parsing passed. The new workbench bundled successfully in an isolated dependency environment. The route harness uses actual route definitions but excludes MongoDB and LLM services. Chromium browser testing was blocked by the environment's socket restrictions. Full app build, live Meta/LLM/database integration, browser interaction, and production deployment remain unverified.
