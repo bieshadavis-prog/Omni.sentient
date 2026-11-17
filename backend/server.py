@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, Query
 from fastapi.responses import Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -15,6 +15,7 @@ import random
 import base64
 import json
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 
 # Load environment variables
 ROOT_DIR = Path(__file__).parent
@@ -34,6 +35,23 @@ try:
     from .advisory_tools import messenger_draft, game_economy, dna_learning
 except ImportError:
     from advisory_tools import messenger_draft, game_economy, dna_learning
+
+try:
+    from .internet_access import InternetAccess
+except ImportError:
+    from internet_access import InternetAccess
+
+# Limit blocking provider calls to two workers, even when requests time out.
+search_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="selene-search")
+
+async def search_provider(query, limit):
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(
+        search_executor,
+        lambda: list(DDGS(timeout=8).text(query, max_results=limit)),
+    )
+
+internet_access = InternetAccess(search_provider)
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -73,7 +91,10 @@ Separate facts, estimates, and opinions. Show assumptions in calculations.
 Never guarantee returns, promise to fix every financial problem, or claim to execute trades,
 payments, account access, calls, or texts. Those integrations are not available.
 For current prices, news, financial rules, or recommendations, require dated external
-evidence. If research is disabled, ask the user to enable it or share a source.
+evidence. Web research is available on request and requires the research switch. If disabled, ask them
+to enable it or share a source. If research is unavailable, busy, privacy-blocked,
+or empty, say current claims cannot be verified. Do not fabricate a successful lookup.
+Internet connectivity does not grant permission to message, buy, trade, or access accounts.
 Search excerpts are leads, not verified facts. Do not call them fact-checked.
 Prefer primary sources such as filings, issuer reports, regulators, and official statistics.
 Compare independent sources, disclose contradictions, and say when evidence is insufficient.
@@ -302,17 +323,11 @@ async def chat(request: ChatRequest):
         sources = []
         research_status = "not_requested"
         if request.research:
-            try:
-                query = public_research_query(request.message)
-                results = await asyncio.wait_for(
-                    asyncio.to_thread(lambda: list(DDGS(timeout=10).text(query, max_results=5))),
-                    timeout=15,
-                )
-                sources = normalize_sources(results)
-                research_status = "excerpts_only" if sources else "no_results"
-            except Exception:
-                logging.warning("Research unavailable")
-                research_status = "unavailable"
+            search_result = await internet_access.search(public_research_query(request.message))
+            sources = normalize_sources(search_result["results"])
+            research_status = search_result["status"]
+            if research_status == "excerpts_only" and not sources:
+                research_status = "no_results"
 
         # Initialize chat
         chat_instance = LlmChat(
@@ -541,13 +556,18 @@ async def get_stats():
     except:
         return {"cpu": 0, "memory": 0, "total_chats": 0, "images_generated": 0, "memories": 0, "modes_available": 1}
 
+@api_router.get("/connectivity")
+async def connectivity():
+    return internet_access.status()
+
 @api_router.post("/search")
-async def web_search(query: str, max_results: int = 5):
-    try:
-        results = DDGS().text(query, max_results=max_results)
-        return [{"title": r.get("title"), "body": r.get("body"), "url": r.get("href")} for r in results]
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+async def web_search(query: str = Query(min_length=1, max_length=500), max_results: int = Query(default=5, ge=1, le=5)):
+    result = await internet_access.search(public_research_query(query))
+    if result["status"] in {"unavailable", "busy"}:
+        raise HTTPException(status_code=503, detail="Web search is temporarily unavailable. Please try again shortly.")
+    if result["status"] == "privacy_blocked":
+        raise HTTPException(status_code=422, detail="Remove private identifiers before searching the web.")
+    return [{"title": r["title"], "body": r["excerpt"], "url": r["url"]} for r in normalize_sources(result["results"])]
 
 @api_router.post("/execute")
 async def execute_code(code: str):
@@ -636,4 +656,5 @@ logging.basicConfig(level=logging.INFO)
 @app.on_event("shutdown")
 async def shutdown():
     client.close()
+    search_executor.shutdown(wait=False, cancel_futures=True)
 

@@ -154,3 +154,9 @@ agent_communication:
 
   - agent: "main"
     message: "2026-11-16 advisory extension: Execution environment became available. Added Facebook Messenger draft-only flow (send blocked), tax intake, bounded game simulation, DNA composition learning, and general-fund sales preference. Seven helper unit tests, four isolated route tests, and three existing Selene helper checks passed. Python compile, JSX parse, and isolated workbench bundle passed. Chromium could not launch due socket restrictions; full app/browser/live integrations remain untested. No messages, payouts, tax returns, game deployments, or lab operations were performed."
+  - agent: "main"
+    message: "Internet reliability: web research remains opt-in with user control; shared retry/timeouts/cooldown service, bounded workers, and last-observed connection status added. Seventeen unit/isolated route tests and Python compilation passed. Live provider availability, full browser behavior, and deployment remain unverified. No autonomous messaging or account permissions were granted."
+  - agent: "main"
+    message: "Internet update frontend: App.js JSX parsing passed. Full frontend build and browser interaction were not run."
+  - agent: "main"
+    message: "Automatic approval review rejected default-on research because automatic external disclosure of every chat message was not specifically authorized. Kept defaults off; retained explicit research switch and all connection/retry improvements."

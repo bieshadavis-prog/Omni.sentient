@@ -57,3 +57,12 @@ Integration references checked 2026-11-16:
 - IRS withholding estimator FAQ: https://www.irs.gov/individuals/tax-withholding-estimator-faqs
 
 Validation for this extension: 7 advisory helper unit tests and 4 isolated HTTP route tests passed; the 3 pre-existing Selene helper checks also passed. Python compilation and JSX parsing passed. The new workbench bundled successfully in an isolated dependency environment. The route harness uses actual route definitions but excludes MongoDB and LLM services. Chromium browser testing was blocked by the environment's socket restrictions. Full app build, live Meta/LLM/database integration, browser interaction, and production deployment remain unverified.
+
+## Internet reliability update
+Web research remains opt-in in the app and chat API, with a visible user-controlled switch; connection status is available independently. Advisory handoffs continue to disable search to avoid automatically disclosing their inputs. Common private identifier patterns block a lookup; phone/email redaction is best effort, not comprehensive sensitive-data detection.
+
+Both chat research and /api/search use a shared service with two bounded attempts, timeouts, a 30-second outage cooldown, two blocking-provider workers, and bounded active request slots. No query cache is retained. The same provider is retried; there is no independent provider failover or uptime guarantee.
+
+/api/connectivity reports the last observed search-provider status without storing query text or making background searches. The frontend checks server reachability on load, browser online/offline changes, return to visibility, and every 30 seconds while visible. Status includes the last observed timestamp and does not claim full internet or LLM availability. Offline sends keep the input intact; no automatic send queue is added.
+
+Validation: 17 unit/isolated-route tests passed, including six new retry, cooldown/recovery, privacy, timeout, cancellation, and overload checks. Python compilation passed. Live search, full application integration, browser interaction, external uptime, and deployment are still unverified.

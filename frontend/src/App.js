@@ -29,6 +29,7 @@ function App() {
   const [sessions, setSessions] = useState([]);
   const currentMode = "default";
   const [researchEnabled, setResearchEnabled] = useState(false);
+  const [connectionLabel, setConnectionLabel] = useState("Checking server connection…");
   const [specialist, setSpecialist] = useState("selene");
   const [dailyLesson, setDailyLesson] = useState(null);
   const [profile, setProfile] = useState({ name: "", total_chats: 0, images_generated: 0, memories: [] });
@@ -50,6 +51,28 @@ function App() {
     fetchInspiration();
     fetchDailyLesson();
     const interval = setInterval(fetchStats, 15000);
+    let connectionActive = true;
+    const checkConnection = async () => {
+      if (!connectionActive || document.hidden) return;
+      if (!navigator.onLine) { setConnectionLabel("Device offline — reconnect to use Selene"); return; }
+      try {
+        const { data } = await axios.get(`${API}/connectivity`, { timeout: 5000 });
+        if (!connectionActive) return;
+        const checked = data.last_checked_at ? ` Last checked ${new Date(data.last_checked_at).toLocaleTimeString()}.` : "";
+        setConnectionLabel(data.search_provider === "reachable"
+          ? `Server connected · last web search succeeded.${checked}`
+          : data.search_provider === "unavailable"
+            ? `Server connected · web search unavailable; retries resume shortly.${checked}`
+            : "Server connected · web search not checked yet");
+      } catch (e) {
+        if (connectionActive) setConnectionLabel("Server unreachable — check the connection and try again");
+      }
+    };
+    checkConnection();
+    const connectionInterval = setInterval(checkConnection, 30000);
+    window.addEventListener("online", checkConnection);
+    window.addEventListener("offline", checkConnection);
+    document.addEventListener("visibilitychange", checkConnection);
     const stopAudio = () => {
       recognitionRef.current?.abort();
       window.speechSynthesis?.cancel();
@@ -62,6 +85,11 @@ function App() {
     window.addEventListener("pagehide", stopAudio);
     return () => {
       clearInterval(interval);
+      connectionActive = false;
+      clearInterval(connectionInterval);
+      window.removeEventListener("online", checkConnection);
+      window.removeEventListener("offline", checkConnection);
+      document.removeEventListener("visibilitychange", checkConnection);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", stopAudio);
       if (recognitionRef.current) {
@@ -145,6 +173,7 @@ function App() {
 
   const sendMessage = async () => {
     if (!input.trim() || loading) return;
+    if (!navigator.onLine) { toast.error("You are offline. Your draft is still here."); return; }
     
     const userMsg = { role: "user", content: input, id: Date.now() };
     setMessages(prev => [...prev, userMsg]);
@@ -488,6 +517,7 @@ function App() {
 
         {/* Input */}
         <div className="input-area">
+          <p role="status" data-testid="connection-status">{connectionLabel}</p>
           <label>
             <input type="checkbox" checked={researchEnabled} onChange={e => setResearchEnabled(e.target.checked)} data-testid="research-toggle" />
             Search the web for this question
