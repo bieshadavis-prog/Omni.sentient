@@ -15,13 +15,14 @@ def test_health_version_payload(http, api_url):
     assert len(data["capabilities"]) >= 6
 
 
-def test_modes_returns_eight_v5_modes(http, api_url):
+def test_modes_returns_one_selene_identity(http, api_url):
     response = http.get(f"{api_url}/modes", timeout=30)
     assert response.status_code == 200
     data = response.json()
-    expected = {"default", "genius", "creative", "architect", "visionary", "philosopher", "hacker", "muse"}
+    expected = {"default"}
     got = {item["id"] for item in data}
-    assert len(data) == 8
+    assert len(data) == 1
+    assert data[0]["name"] == "Selene"
     assert got == expected
     assert all(set(["id", "name", "emoji", "color"]).issubset(item.keys()) for item in data)
 
@@ -36,7 +37,7 @@ def test_profile_put_and_get_persists_name_and_memory(http, api_url):
     assert put_resp.status_code == 200
     put_data = put_resp.json()
     assert put_data["name"] == unique_name
-    assert put_data["favorite_mode"] == "genius"
+    assert put_data["favorite_mode"] == "default"
 
     get_resp = http.get(f"{api_url}/profile", timeout=30)
     assert get_resp.status_code == 200
@@ -109,6 +110,7 @@ def test_multi_turn_same_session_context_persists(http, api_url, test_session_id
     )
     assert second.status_code == 200
     second_data = second.json()
+    assert second_data["mode"] == "default"  # Legacy modes use Selene too.
     assert isinstance(second_data.get("content"), str) and len(second_data["content"]) > 0
 
     msg_resp = http.get(f"{api_url}/sessions/{test_session_id}/messages", timeout=30)
@@ -155,12 +157,10 @@ def test_delete_session_removes_messages(http, api_url, test_session_id):
     assert messages_resp.json() == []
 
 
-def test_execute_basic_safe_calculation(http, api_url):
+def test_execute_is_disabled_without_isolated_runner(http, api_url):
     response = http.post(f"{api_url}/execute", params={"code": "print(2+3*4)"}, timeout=30)
-    assert response.status_code == 200
-    data = response.json()
-    assert data["success"] is True
-    assert "14" in data["output"]
+    assert response.status_code == 403
+    assert "disabled" in response.json()["detail"]
 
 
 def test_search_returns_structured_results(http, api_url):
@@ -188,3 +188,22 @@ def test_imagine_returns_generated_image_payload(http, api_url):
     assert data.get("success") is True
     assert isinstance(data.get("image"), str) and len(data["image"]) > 100
     assert "description" in data
+
+def test_companion_profiles_and_contact_not_exposed(http, api_url):
+    response = http.get(f"{api_url}/companions", timeout=30)
+    assert response.status_code == 200
+    profiles = response.json()
+    assert {p["id"] for p in profiles} == {"selene", "atlas", "iris"}
+    assert all(p["implementation"] == "shared_model_specialist_profile" for p in profiles)
+    assert all(set(p) == {"id", "name", "role", "implementation"} for p in profiles)
+
+
+def test_daily_lesson_is_stable_and_validates_date(http, api_url):
+    first = http.get(f"{api_url}/daily-lesson", params={"day": "2026-11-16"}, timeout=30)
+    second = http.get(f"{api_url}/daily-lesson", params={"day": "2026-11-16"}, timeout=30)
+    assert first.status_code == second.status_code == 200
+    assert first.json() == second.json()
+    assert first.json()["date"] == "2026-11-16"
+    assert first.json()["scheduled_notification"] is False
+    invalid = http.get(f"{api_url}/daily-lesson", params={"day": "not-a-date"}, timeout=30)
+    assert invalid.status_code == 422

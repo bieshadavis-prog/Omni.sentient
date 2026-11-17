@@ -1,0 +1,10 @@
+{
+  "product": "Selene by Omni",
+  "preferred_proceeds_destination": "general_fund",
+  "fund_legal_owner": null,
+  "payment_provider": null,
+  "payout_account_id": null,
+  "checkout_enabled": false,
+  "payouts_enabled": false,
+  "status": "destination_preference_only"
+}

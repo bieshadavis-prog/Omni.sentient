@@ -101,3 +101,62 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Selene core identity plus finance tutoring, optional Atlas/Iris specialist profiles, explicit source-linked research, private owner contact, and a four-device power architecture plan."
+backend:
+  - task: "One Selene personality including legacy mode requests"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - agent: "main"
+        working: "NA"
+        comment: "Single personality prompt and mode; legacy chat modes normalize to default. Avatar is a description, not a rendered body. Runtime unavailable; not executed."
+frontend:
+  - task: "Selene identity and explicit voice controls"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - agent: "main"
+        working: "NA"
+        comment: "Removed mode picker; speech output defaults off. Recognition initializes on microphone click, is noncontinuous, and aborts on hide/unmount. Added microphone state and avatar description."
+metadata:
+  created_by: "main_agent"
+  version: "1.1"
+  test_sequence: 0
+  run_ui: false
+test_plan:
+  current_focus:
+    - "Run updated backend API tests in an isolated test environment"
+    - "Verify legacy modes return Selene/default"
+    - "Verify microphone permission only on click, stop/end, tab hide, and unmount"
+    - "Verify spoken replies remain off until enabled, including delayed responses"
+    - "Check responsive layout and optional avatar description"
+    - "Verify daily lesson date validation and specialist profiles"
+    - "Run test_selene_support.py for source sanitization and contact redaction"
+    - "Test research success, empty results, failure, source persistence, and private-data opt-in"
+    - "Confirm /execute returns 403 and model CODE commands cannot execute"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+agent_communication:
+  - agent: "main"
+    message: "2026-11-16: Prepared Selene changes. No usable execution environment, so build, pytest, and browser checks remain unrun. Prior memory persistence and provider budget problems are not resolved by this personality change."
+  - agent: "main"
+    message: "2026-11-16 finance extension: Added educational daily exercises, source-excerpt research (NOT full fact checking), shared-model specialist profiles, private owner-contact configuration, and docs/selene-platform-plan.md. Disabled unrestricted code execution. Added/updated tests but execution environment remains unavailable. No runtime/browser/build results, deployment, market feed, device connection, or notifications are claimed."
+
+  - agent: "main"
+    message: "2026-11-16 advisory extension: Execution environment became available. Added Facebook Messenger draft-only flow (send blocked), tax intake, bounded game simulation, DNA composition learning, and general-fund sales preference. Seven helper unit tests, four isolated route tests, and three existing Selene helper checks passed. Python compile, JSX parse, and isolated workbench bundle passed. Chromium could not launch due socket restrictions; full app/browser/live integrations remain untested. No messages, payouts, tax returns, game deployments, or lab operations were performed."
+  - agent: "main"
+    message: "Internet reliability: web research remains opt-in with user control; shared retry/timeouts/cooldown service, bounded workers, and last-observed connection status added. Seventeen unit/isolated route tests and Python compilation passed. Live provider availability, full browser behavior, and deployment remain unverified. No autonomous messaging or account permissions were granted."
+  - agent: "main"
+    message: "Internet update frontend: App.js JSX parsing passed. Full frontend build and browser interaction were not run."
+  - agent: "main"
+    message: "Automatic approval review rejected default-on research because automatic external disclosure of every chat message was not specifically authorized. Kept defaults off; retained explicit research switch and all connection/retry improvements."

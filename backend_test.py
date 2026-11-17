@@ -72,15 +72,15 @@ class OMNIv5SentientAPITester:
         return success, response
 
     def test_modes_get(self):
-        """Test getting all OMNI modes - should return 8 modes for v5"""
+        """Test getting Selene mode - should return one Selene identity"""
         success, response = self.run_test("Get OMNI Modes", "GET", "modes", 200)
         if success and isinstance(response, list):
             print(f"   Found {len(response)} modes")
-            expected_modes = ["default", "genius", "creative", "architect", "visionary", "philosopher", "hacker", "muse"]
+            expected_modes = ["default"]
             found_modes = [m.get('id') for m in response if isinstance(m, dict)]
             print(f"   Modes: {found_modes}")
-            if len(response) == 8 and all(m in found_modes for m in expected_modes):
-                print("✅ All 8 expected v5 modes found")
+            if len(response) == 1 and all(m in found_modes for m in expected_modes):
+                print("✅ Selene default mode found")
                 # Check mode structure
                 for mode in response:
                     if isinstance(mode, dict):
@@ -91,7 +91,7 @@ class OMNIv5SentientAPITester:
                         else:
                             print(f"   ✅ Mode {mode.get('id')}: {mode.get('name')} {mode.get('emoji')}")
             else:
-                print(f"❌ Expected 8 modes {expected_modes}, found {len(response)}: {found_modes}")
+                print(f"❌ Expected one mode {expected_modes}, found {len(response)}: {found_modes}")
         return success, response
 
     def test_chat_with_mode(self):
@@ -253,7 +253,7 @@ class OMNIv5SentientAPITester:
             "Code Execution",
             "POST",
             "execute?code=print('Hello from OMNI v5 SENTIENT!')",
-            200
+            403
         )
 
 def main():
@@ -272,10 +272,10 @@ def main():
         print("❌ API health check failed - stopping tests")
         return 1
 
-    print("\n🧠 OMNI MODES TESTS (V5 - 8 modes)")
+    print("\n🧠 OMNI MODES TESTS (Selene - one mode)")
     print("-" * 30)
     
-    # 2. Get modes - should return 8 modes for v5
+    # 2. Get modes - should return one Selene identity
     tester.test_modes_get()
 
     print("\n👤 PROFILE TESTS")

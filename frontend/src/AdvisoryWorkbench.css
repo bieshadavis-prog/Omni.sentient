@@ -1,0 +1,12 @@
+.advisory-workbench { margin: 12px; padding: 16px; border: 1px solid #596080; border-radius: 12px; background: #171a2a; color: #f1f3fa; font-size: 14px; }
+.advisory-workbench summary { cursor: pointer; font-weight: 600; }
+.advisory-workbench h2 { font-size: 18px; margin: 16px 0 8px; }
+.advisory-workbench p { margin: 10px 0; line-height: 1.5; }
+.advisory-workbench label { display: block; margin: 12px 0; }
+.advisory-workbench input, .advisory-workbench textarea, .advisory-workbench select { display: block; width: 100%; box-sizing: border-box; padding: 10px; margin-top: 6px; border: 1px solid #677096; border-radius: 6px; background: #22273d; color: #fff; font: inherit; }
+.advisory-workbench textarea { min-height: 84px; resize: vertical; }
+.advisory-workbench button { margin: 6px 8px 6px 0; padding: 10px 14px; border: 0; border-radius: 6px; background: #6659d8; color: #fff; cursor: pointer; font: inherit; }
+.advisory-workbench button:disabled { opacity: .55; cursor: not-allowed; }
+.advisory-workbench a { color: #c9c3ff; text-decoration: underline; }
+.advisory-workbench blockquote { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border-left: 3px solid #9287fa; }
+.advisory-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
